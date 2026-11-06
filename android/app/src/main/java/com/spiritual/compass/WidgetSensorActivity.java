@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -18,14 +17,13 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Invisible 1x1 pixel translucent Activity that runs in an isolated task (taskAffinity="")
- * when the user taps the Home Screen widget.
+ * Lightweight translucent Activity that runs for a fraction of a second when
+ * the user taps "↻ Refresh" on the Home Screen widget.
  *
- * Why this is needed:
- * Android 9+ (API 28+) blocks background BroadcastReceivers from receiving SensorManager events.
- * By launching this zero-UI, non-touch-modal translucent window for ~3 seconds with its own
- * empty taskAffinity, Android grants live foreground sensor access while the user stays on
- * their Home Screen without ever opening MainActivity.
+ * Reads 6 accurate hardware sensor samples (~300-400ms), averages them to avoid jitter,
+ * pushes a single safe RemoteViews update to the Home Screen, and exits cleanly.
+ *
+ * Prevents Binder IPC TransactionTooLargeException crashes.
  */
 public class WidgetSensorActivity extends Activity implements SensorEventListener {
 
@@ -40,14 +38,15 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
     private boolean hasGravity = false;
     private boolean hasMag = false;
 
-    private float latestHeading = -1f;
-    private float latestPitch = 0f;
-    private float latestRoll = 0f;
-    private long lastWidgetPushTime = 0L;
-    private boolean finished = false;
+    private float accumulatedHeading = 0f;
+    private float accumulatedPitch = 0f;
+    private float accumulatedRoll = 0f;
+    private int sampleCount = 0;
+    private static final int TARGET_SAMPLES = 6;
 
+    private boolean finished = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable finishRunnable = new Runnable() {
+    private final Runnable timeoutRunnable = new Runnable() {
         @Override
         public void run() {
             completeAndClose();
@@ -59,14 +58,12 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
         super.onCreate(savedInstanceState);
         overridePendingTransition(0, 0);
 
-        // Make window 1x1 pixel, completely transparent, non-blocking on the Home Screen
         Window window = getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.addFlags(
                     WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL |
-                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH |
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             );
             WindowManager.LayoutParams params = window.getAttributes();
@@ -75,18 +72,10 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
             params.gravity = Gravity.TOP | Gravity.START;
             params.x = 0;
             params.y = 0;
-            params.alpha = 0f;
+            params.alpha = 0.01f; // Non-zero alpha avoids tapjacking untrusted touch rejection on Android 12+
             params.dimAmount = 0f;
             window.setAttributes(params);
         }
-
-        // Immediately show "Live Measuring..." on the widget
-        float prevHeading = CompassWidgetProvider.getSavedHeading(this);
-        float prevPitch = CompassWidgetProvider.getSavedPitch(this);
-        float prevRoll = CompassWidgetProvider.getSavedRoll(this);
-        latestPitch = prevPitch;
-        latestRoll = prevRoll;
-        CompassWidgetProvider.updateAllWidgets(this, prevHeading, prevPitch, prevRoll, "● Measuring...", true);
 
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (sensorManager == null) {
@@ -112,8 +101,8 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
             }
         }
 
-        // Stream live compass updates to the Home Screen widget for 3.2 seconds, then lock & close
-        handler.postDelayed(finishRunnable, 3200);
+        // Safety timeout: auto-close after 800ms max if sensor is slow
+        handler.postDelayed(timeoutRunnable, 800);
     }
 
     @Override
@@ -121,6 +110,8 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
         if (finished) return;
 
         float computedHeading = -1f;
+        float computedPitch = 0f;
+        float computedRoll = 0f;
         float[] R = new float[9];
         boolean hasMatrix = false;
 
@@ -177,28 +168,29 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
             float azimuth = (float) Math.toDegrees(Math.atan2(eastFwd, northFwd));
             computedHeading = ((azimuth % 360f) + 360f) % 360f;
 
-            // Compute live pitch & roll for the Spirit-Level Flatness indicator (with gimbal-lock guard)
             SensorManager.getOrientation(screenR, orientationAngles);
             float rawPitch = (float) -Math.toDegrees(orientationAngles[1]);
             float rawRoll = (float) Math.toDegrees(orientationAngles[2]);
             float gravY = screenR[7];
             float gravX = screenR[6];
             if (Math.abs(gravY) > 0.92f) {
-                latestPitch = rawPitch;
-                latestRoll = (float) Math.toDegrees(Math.atan2(gravX, Math.abs(gravY)));
+                computedPitch = rawPitch;
+                computedRoll = (float) Math.toDegrees(Math.atan2(gravX, Math.abs(gravY)));
             } else {
-                latestPitch = rawPitch;
-                latestRoll = rawRoll;
+                computedPitch = rawPitch;
+                computedRoll = rawRoll;
             }
         }
 
         if (computedHeading >= 0f) {
-            latestHeading = computedHeading;
-            long now = System.currentTimeMillis();
-            // Throttle RemoteViews updates to ~6 FPS (every 160ms) for smooth Home Screen dial rotation
-            if (now - lastWidgetPushTime >= 160L) {
-                lastWidgetPushTime = now;
-                CompassWidgetProvider.updateAllWidgets(this, latestHeading, latestPitch, latestRoll, "● Live...", true);
+            accumulatedHeading += computedHeading;
+            accumulatedPitch += computedPitch;
+            accumulatedRoll += computedRoll;
+            sampleCount++;
+
+            // Once we have TARGET_SAMPLES (~300-400ms), finish with high accuracy
+            if (sampleCount >= TARGET_SAMPLES) {
+                completeAndClose();
             }
         }
     }
@@ -206,19 +198,10 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
-    @Override
-    public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_OUTSIDE) {
-            completeAndClose();
-            return true;
-        }
-        return super.onTouchEvent(event);
-    }
-
     private void completeAndClose() {
         if (finished) return;
         finished = true;
-        handler.removeCallbacks(finishRunnable);
+        handler.removeCallbacks(timeoutRunnable);
 
         if (sensorManager != null) {
             try {
@@ -226,9 +209,22 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
             } catch (Exception ignored) {}
         }
 
-        float finalHeading = latestHeading >= 0f ? latestHeading : CompassWidgetProvider.getSavedHeading(this);
+        float finalHeading;
+        float finalPitch;
+        float finalRoll;
+
+        if (sampleCount > 0) {
+            finalHeading = accumulatedHeading / sampleCount;
+            finalPitch = accumulatedPitch / sampleCount;
+            finalRoll = accumulatedRoll / sampleCount;
+        } else {
+            finalHeading = CompassWidgetProvider.getSavedHeading(this);
+            finalPitch = CompassWidgetProvider.getSavedPitch(this);
+            finalRoll = CompassWidgetProvider.getSavedRoll(this);
+        }
+
         String timeStr = new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date());
-        CompassWidgetProvider.updateAllWidgets(this, finalHeading, latestPitch, latestRoll, "Updated " + timeStr, false);
+        CompassWidgetProvider.updateAllWidgets(this, finalHeading, finalPitch, finalRoll, "Updated " + timeStr, false);
 
         finish();
         overridePendingTransition(0, 0);

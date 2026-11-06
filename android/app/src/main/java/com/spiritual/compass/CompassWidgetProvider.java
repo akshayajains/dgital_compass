@@ -15,32 +15,47 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 import android.widget.RemoteViews;
 
+import java.util.Calendar;
+import java.util.Locale;
+
 /**
  * Precision 360° Compass & Spirit-Level Home Screen Widget.
- * Renders:
+ * Features:
  * 1. Fixed 12 o'clock Heading Pointer (Lubber Triangle + Jewel Dot)
- * 2. Rotating 3D Bicolor Compass Needle (Red North Spear + Silver-Titanium South Spear)
- * 3. All 4 Upright Cardinal Labels (N, E, S, W)
- * 4. 30° Perimeter Degree Numbers (30, 60, 120, 150, 210, 240, 300, 330) + 5°/15° ticks
- * 5. Live Spirit-Level Flatness Ring, Bubble & Top Bar Status Badge (● LEVEL vs ● TILT)
+ * 2. Rotating 3D Bicolor Compass Needle (Red North Spear + Silver/Champagne South Spear)
+ * 3. Upright Cardinal Labels (N, E, S, W) & 30° Perimeter Degree Numbers
+ * 4. Live Spirit-Level Flatness Ring, Bubble & Top Bar Status Badge (● LEVEL vs ● TILT)
+ * 5. Sacred Vedic Vastu Zones (Ishanya, Kuber, Agneya, Nairutya, etc.)
+ * 6. Daily Disha Shool & Rahu Kaal Pill banner
+ * 7. Dual Theme Support: Luxury Royal Cream / Gold (Default) & Dark Titanium
  */
 public class CompassWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_CHECK_DIRECTION = "com.spiritual.compass.ACTION_CHECK_DIRECTION";
+    public static final String ACTION_TOGGLE_THEME = "com.spiritual.compass.ACTION_TOGGLE_THEME";
+
     private static final String PREFS_NAME = "CompassWidgetPrefs";
     private static final String KEY_HEADING = "last_heading";
     private static final String KEY_PITCH = "last_pitch";
     private static final String KEY_ROLL = "last_roll";
     private static final String KEY_TIMESTAMP = "last_timestamp";
+    private static final String KEY_IS_CREAM = "is_cream_theme";
 
     // Standard 8-Direction codes and full names
     private static final String[] CARDINALS_8 = {
             "N", "NE", "E", "SE", "S", "SW", "W", "NW"
     };
 
-    private static final String[] CARDINAL_NAMES_8 = {
-            "North", "North-East", "East", "South-East",
-            "South", "South-West", "West", "North-West"
+    // Sacred Vedic Vastu Zones
+    private static final String[] VASTU_ZONES_8 = {
+            "Kuber • North",
+            "Ishanya • NE",
+            "Indra • East",
+            "Agneya • SE",
+            "Yama • South",
+            "Nairutya • SW",
+            "Varuna • West",
+            "Vayavya • NW"
     };
 
     @Override
@@ -60,15 +75,34 @@ public class CompassWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
 
+        if (intent == null || intent.getAction() == null) return;
+
         if (ACTION_CHECK_DIRECTION.equals(intent.getAction())) {
             Intent sensorIntent = new Intent(context, WidgetSensorActivity.class);
             sensorIntent.addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK |
-                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK |
                     Intent.FLAG_ACTIVITY_NO_ANIMATION |
                     Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
             );
             context.startActivity(sensorIntent);
+        } else if (ACTION_TOGGLE_THEME.equals(intent.getAction())) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            boolean isCream = prefs.getBoolean(KEY_IS_CREAM, true);
+            prefs.edit().putBoolean(KEY_IS_CREAM, !isCream).apply();
+
+            float heading = prefs.getFloat(KEY_HEADING, 0f);
+            float pitch = prefs.getFloat(KEY_PITCH, 0f);
+            float roll = prefs.getFloat(KEY_ROLL, 0f);
+            String timestamp = prefs.getString(KEY_TIMESTAMP, "Tap to Check");
+
+            AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+            ComponentName thisWidget = new ComponentName(context, CompassWidgetProvider.class);
+            int[] appWidgetIds = appWidgetManager.getAppWidgetIds(thisWidget);
+            if (appWidgetIds != null) {
+                for (int appWidgetId : appWidgetIds) {
+                    updateSingleWidget(context, appWidgetManager, appWidgetId, heading, pitch, roll, timestamp, false);
+                }
+            }
         }
     }
 
@@ -87,6 +121,46 @@ public class CompassWidgetProvider extends AppWidgetProvider {
         return prefs.getFloat(KEY_ROLL, 0f);
     }
 
+    public static boolean getSavedIsCream(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_IS_CREAM, true);
+    }
+
+    /**
+     * Computes today's authentic Vedic Disha Shool (travel precaution direction)
+     * and Rahu Kaal auspicious window.
+     */
+    public static String getTodayAstroPillText(Context context) {
+        Calendar cal = Calendar.getInstance();
+        int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK); // 1 = Sunday, 2 = Monday, ... 7 = Saturday
+        boolean isHindi = Locale.getDefault().getLanguage().equals("hi");
+
+        // Disha Shool (inauspicious travel direction today)
+        String[] shoolEn = {"", "West", "East", "North", "North", "South", "West", "East"};
+        String[] shoolHi = {"", "पश्चिम", "पूर्व", "उत्तर", "उत्तर", "दक्षिण", "पश्चिम", "पूर्व"};
+
+        // Standard Rahu Kaal windows
+        String[] rahuTimes = {
+                "",
+                "4:30 - 6:00 PM",      // Sun
+                "7:30 - 9:00 AM",      // Mon
+                "3:00 - 4:30 PM",      // Tue
+                "12:00 - 1:30 PM",     // Wed
+                "1:30 - 3:00 PM",      // Thu
+                "10:30 AM - 12:00 PM", // Fri
+                "9:00 - 10:30 AM"      // Sat
+        };
+
+        String direction = isHindi ? shoolHi[dayOfWeek] : shoolEn[dayOfWeek];
+        String rahuTime = rahuTimes[dayOfWeek];
+
+        if (isHindi) {
+            return "🚫 दिशा शूल: " + direction + "  •  राहु काल: " + rahuTime;
+        } else {
+            return "🚫 Shool: " + direction + "  •  Rahu: " + rahuTime;
+        }
+    }
+
     private static void updateSingleWidget(
             Context context,
             AppWidgetManager appWidgetManager,
@@ -97,94 +171,154 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             String statusText,
             boolean isMeasuring
     ) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_compass_layout);
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            boolean isCream = prefs.getBoolean(KEY_IS_CREAM, true);
 
-        int index8 = getCardinal8Index(heading);
-        String cardinalCode = CARDINALS_8[index8];
-        String cardinalFullName = CARDINAL_NAMES_8[index8];
-        int roundedDeg = Math.round(((heading % 360f) + 360f) % 360f) % 360;
+            RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_compass_layout);
 
-        float totalTilt = (float) Math.sqrt(pitch * pitch + roll * roll);
-        boolean isFlat = totalTilt <= 3.0f;
+            // 1. Theme-Adaptive Backgrounds
+            views.setInt(
+                    R.id.widget_root,
+                    "setBackgroundResource",
+                    isCream ? R.drawable.widget_bg_cream : R.drawable.widget_bg_dark
+            );
+            views.setInt(
+                    R.id.widget_astro_pill_container,
+                    "setBackgroundResource",
+                    isCream ? R.drawable.widget_pill_bg_cream : R.drawable.widget_pill_bg_dark
+            );
 
-        views.setTextViewText(R.id.widget_cardinal_text, cardinalCode);
-        views.setTextViewText(R.id.widget_direction_name_text, cardinalFullName);
-        views.setTextViewText(R.id.widget_degree_text, roundedDeg + "°");
-        views.setTextViewText(R.id.widget_status_text, statusText);
-        views.setTextColor(
-                R.id.widget_status_text,
-                Color.parseColor(isMeasuring ? "#10B981" : "#94A3B8")
-        );
+            // 2. Direction & Vastu Zone
+            int index8 = getCardinal8Index(heading);
+            String cardinalCode = CARDINALS_8[index8];
+            String vastuFullName = VASTU_ZONES_8[index8];
+            int roundedDeg = Math.round(((heading % 360f) + 360f) % 360f) % 360;
 
-        // Live Spirit-Level Flatness Badge in Top Bar
-        if (isFlat) {
-            views.setTextViewText(R.id.widget_level_badge, "● LEVEL");
-            views.setTextColor(R.id.widget_level_badge, Color.parseColor("#10B981"));
-        } else {
-            views.setTextViewText(R.id.widget_level_badge, "● TILT " + Math.round(totalTilt) + "°");
-            views.setTextColor(R.id.widget_level_badge, Color.parseColor("#F59E0B"));
+            float totalTilt = (float) Math.sqrt(pitch * pitch + roll * roll);
+            boolean isFlat = totalTilt <= 3.0f;
+
+            views.setTextViewText(R.id.widget_cardinal_text, cardinalCode);
+            views.setTextViewText(R.id.widget_direction_name_text, vastuFullName);
+            views.setTextViewText(R.id.widget_degree_text, roundedDeg + "°");
+            views.setTextViewText(R.id.widget_status_text, statusText);
+
+            // 3. Theme-Adaptive Text Colors
+            if (isCream) {
+                views.setTextColor(R.id.widget_title_text, Color.parseColor("#78350F"));
+                views.setTextColor(R.id.widget_btn_open, Color.parseColor("#78350F"));
+                views.setTextColor(R.id.widget_cardinal_text, Color.parseColor("#451A03"));
+                views.setTextColor(R.id.widget_direction_name_text, Color.parseColor("#B45309"));
+                views.setTextColor(R.id.widget_degree_text, Color.parseColor("#92400E"));
+                views.setTextColor(R.id.widget_refresh_icon, Color.parseColor("#92400E"));
+                views.setTextColor(R.id.widget_status_text, Color.parseColor(isMeasuring ? "#059669" : "#92400E"));
+                views.setTextColor(R.id.widget_astro_pill_text, Color.parseColor("#92400E"));
+            } else {
+                views.setTextColor(R.id.widget_title_text, Color.parseColor("#94A3B8"));
+                views.setTextColor(R.id.widget_btn_open, Color.parseColor("#CBD5E1"));
+                views.setTextColor(R.id.widget_cardinal_text, Color.parseColor("#FFFFFF"));
+                views.setTextColor(R.id.widget_direction_name_text, Color.parseColor("#CBD5E1"));
+                views.setTextColor(R.id.widget_degree_text, Color.parseColor("#FBBF24"));
+                views.setTextColor(R.id.widget_refresh_icon, Color.parseColor("#94A3B8"));
+                views.setTextColor(R.id.widget_status_text, Color.parseColor(isMeasuring ? "#10B981" : "#94A3B8"));
+                views.setTextColor(R.id.widget_astro_pill_text, Color.parseColor("#FDE047"));
+            }
+
+            // 4. Live Spirit-Level Flatness Badge in Top Bar
+            if (isFlat) {
+                views.setTextViewText(R.id.widget_level_badge, "● LEVEL");
+                views.setTextColor(
+                        R.id.widget_level_badge,
+                        Color.parseColor(isCream ? "#059669" : "#10B981")
+                );
+            } else {
+                views.setTextViewText(R.id.widget_level_badge, "● TILT " + Math.round(totalTilt) + "°");
+                views.setTextColor(
+                        R.id.widget_level_badge,
+                        Color.parseColor(isCream ? "#D97706" : "#F59E0B")
+                );
+            }
+
+            // 5. Daily Disha Shool & Rahu Kaal Pill
+            views.setTextViewText(R.id.widget_astro_pill_text, getTodayAstroPillText(context));
+
+            // 6. Generate High-Precision Dial Bitmap (Cream/Gold vs Dark Titanium)
+            Bitmap dialBitmap = createDialBitmap(heading, pitch, roll, 300, isCream);
+            if (dialBitmap != null) {
+                views.setImageViewBitmap(R.id.widget_dial_image, dialBitmap);
+            }
+
+            // PendingIntent 1: Tap dial container OR top-right launch icon -> Open full app
+            Intent openAppIntent = new Intent(context, MainActivity.class);
+            openAppIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent openAppPendingIntent = PendingIntent.getActivity(
+                    context,
+                    1,
+                    openAppIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            views.setOnClickPendingIntent(R.id.widget_dial_container, openAppPendingIntent);
+            views.setOnClickPendingIntent(R.id.widget_btn_open, openAppPendingIntent);
+
+            // PendingIntent 2: Tap Theme Button (🎨) -> Instant Toggle Cream / Dark Theme on Widget
+            Intent themeIntent = new Intent(context, CompassWidgetProvider.class);
+            themeIntent.setAction(ACTION_TOGGLE_THEME);
+            PendingIntent themePendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    2,
+                    themeIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            views.setOnClickPendingIntent(R.id.widget_btn_theme, themePendingIntent);
+
+            // PendingIntent 3: Tap bottom bar (↻ Refresh) -> Quick Snapshot Sensor Check on Home Screen
+            Intent checkIntent = new Intent(context, WidgetSensorActivity.class);
+            checkIntent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK |
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION |
+                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+            );
+            PendingIntent checkPendingIntent = PendingIntent.getActivity(
+                    context,
+                    0,
+                    checkIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            views.setOnClickPendingIntent(R.id.widget_btn_refresh, checkPendingIntent);
+
+            appWidgetManager.updateAppWidget(appWidgetId, views);
+        } catch (Throwable t) {
+            // Guard against TransactionTooLargeException or DeadObjectException across IPC Binder
         }
-
-        // Generate 320x320 high-DPI dial bitmap with 3D needle, N/E/S/W, 30° numbers & Spirit Level ring
-        Bitmap dialBitmap = createDialBitmap(heading, pitch, roll, 320);
-        if (dialBitmap != null) {
-            views.setImageViewBitmap(R.id.widget_dial_image, dialBitmap);
-        }
-
-        // PendingIntent 1: Tap dial or bottom bar -> Launch invisible 1x1 WidgetSensorActivity
-        Intent checkIntent = new Intent(context, WidgetSensorActivity.class);
-        checkIntent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK |
-                Intent.FLAG_ACTIVITY_MULTIPLE_TASK |
-                Intent.FLAG_ACTIVITY_NO_ANIMATION |
-                Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
-        );
-        PendingIntent checkPendingIntent = PendingIntent.getActivity(
-                context,
-                0,
-                checkIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        views.setOnClickPendingIntent(R.id.widget_dial_container, checkPendingIntent);
-        views.setOnClickPendingIntent(R.id.widget_btn_refresh, checkPendingIntent);
-
-        // PendingIntent 2: Tap top-right launch icon (↗) -> Open full app
-        Intent openAppIntent = new Intent(context, MainActivity.class);
-        openAppIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent openAppPendingIntent = PendingIntent.getActivity(
-                context,
-                1,
-                openAppIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        views.setOnClickPendingIntent(R.id.widget_btn_open, openAppPendingIntent);
-
-        appWidgetManager.updateAppWidget(appWidgetId, views);
     }
 
     /**
      * Draws a high-precision circular compass dial:
-     * 1. Fixed 12 o'clock Heading Pointer (Red/Gold Lubber Triangle + White Jewel Dot)
-     * 2. Rotated degree ring with 5°/15° ticks + 30° degree numbers (30, 60, 120, 150, 210, 240, 300, 330)
-     * 3. All 4 upright Cardinal labels (N in Red, E / S / W in Crisp White)
-     * 4. 3D Faceted Bicolor Compass Needle (Red North Spear + Silver-Titanium South Spear)
-     * 5. Center Bullseye Spirit-Level Ring & Live Tilt Bubble
+     * Supports both Luxury Royal Cream / Gold and Dark Titanium variants.
      */
-    private static Bitmap createDialBitmap(float headingDeg, float pitchDeg, float rollDeg, int size) {
+    private static Bitmap createDialBitmap(float headingDeg, float pitchDeg, float rollDeg, int size, boolean isCream) {
         try {
             Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
 
             float cx = size / 2f;
             float cy = size / 2f;
-            float outerRadius = (size / 2f) - 8f; // 142f for size=320
+            float outerRadius = (size / 2f) - 8f; // ~142f
             float hubRadius = 46f;                 // Inner hub circle around center text
 
-            // Outer subtle bezel ring
+            // 0. Dial Background for Cream variant
+            if (isCream) {
+                Paint dialBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dialBgPaint.setColor(Color.parseColor("#FAF6ED"));
+                dialBgPaint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(cx, cy, outerRadius + 3f, dialBgPaint);
+            }
+
+            // Outer Bezel Ring
             Paint bezelRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bezelRingPaint.setColor(Color.parseColor("#262B33"));
+            bezelRingPaint.setColor(Color.parseColor(isCream ? "#D4AF37" : "#262B33"));
             bezelRingPaint.setStyle(Paint.Style.STROKE);
-            bezelRingPaint.setStrokeWidth(2f);
+            bezelRingPaint.setStrokeWidth(isCream ? 2.5f : 2f);
             canvas.drawCircle(cx, cy, outerRadius + 4f, bezelRingPaint);
 
             // =========================================================================
@@ -195,17 +329,17 @@ public class CompassWidgetProvider extends AppWidgetProvider {
 
             // 1. Draw 72 precision ticks (every 5°)
             Paint minorTickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            minorTickPaint.setColor(Color.parseColor("#334155"));
+            minorTickPaint.setColor(Color.parseColor(isCream ? "#D6C7AA" : "#334155"));
             minorTickPaint.setStyle(Paint.Style.STROKE);
             minorTickPaint.setStrokeWidth(1.5f);
 
             Paint midTickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            midTickPaint.setColor(Color.parseColor("#64748B"));
+            midTickPaint.setColor(Color.parseColor(isCream ? "#B45309" : "#64748B"));
             midTickPaint.setStyle(Paint.Style.STROKE);
             midTickPaint.setStrokeWidth(2.2f);
 
             Paint majorTickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            majorTickPaint.setColor(Color.parseColor("#FBBF24"));
+            majorTickPaint.setColor(Color.parseColor(isCream ? "#D97706" : "#FBBF24"));
             majorTickPaint.setStyle(Paint.Style.STROKE);
             majorTickPaint.setStrokeWidth(2.8f);
 
@@ -230,7 +364,7 @@ public class CompassWidgetProvider extends AppWidgetProvider {
 
             // 2. Draw 30° Perimeter Degree Numbers (30, 60, 120, 150, 210, 240, 300, 330)
             Paint degNumPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            degNumPaint.setColor(Color.parseColor("#FDE68A"));
+            degNumPaint.setColor(Color.parseColor(isCream ? "#78350F" : "#FDE68A"));
             degNumPaint.setTextSize(13.5f);
             degNumPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
             degNumPaint.setTextAlign(Paint.Align.CENTER);
@@ -243,26 +377,24 @@ public class CompassWidgetProvider extends AppWidgetProvider {
                 float ty = cy - (float) Math.cos(rad) * numRadius;
 
                 canvas.save();
-                // Keep degree numbers upright relative to the user's screen
                 canvas.rotate(headingDeg, tx, ty);
                 canvas.drawText(String.valueOf(deg), tx, ty + 4.5f, degNumPaint);
                 canvas.restore();
             }
 
-            // 3. Draw 3D Faceted Bicolor Compass Needle (spanning from hubRadius+2 out to outerRadius-32)
-            // Placed BEFORE N/E/S/W labels so the North spear points cleanly into the 'N' emblem!
+            // 3. Draw 3D Faceted Bicolor Compass Needle
             float needleInner = hubRadius + 1f;
             float needleOuterNorth = outerRadius - 26f;
             float needleOuterSouth = outerRadius - 32f;
             float needleHalfWidth = 10.5f;
 
-            // 3a. South Counter-Spear (180° — Brushed Silver-Titanium 3D facets)
+            // 3a. South Counter-Spear (180° — Silver-Titanium or Antique Champagne)
             Paint southLightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            southLightPaint.setColor(Color.parseColor("#CBD5E1"));
+            southLightPaint.setColor(Color.parseColor(isCream ? "#D6CEBE" : "#CBD5E1"));
             southLightPaint.setStyle(Paint.Style.FILL);
 
             Paint southDarkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            southDarkPaint.setColor(Color.parseColor("#64748B"));
+            southDarkPaint.setColor(Color.parseColor(isCream ? "#8C8270" : "#64748B"));
             southDarkPaint.setStyle(Paint.Style.FILL);
 
             Path southLeftFacet = new Path();
@@ -279,13 +411,13 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             southRightFacet.close();
             canvas.drawPath(southRightFacet, southDarkPaint);
 
-            // 3b. North Primary Spear (0° — 3D Crimson-Red & Coral-Red facets + Gold Spine)
+            // 3b. North Primary Spear (0° — 3D Crimson-Red facets + Gold Spine)
             Paint northLightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            northLightPaint.setColor(Color.parseColor("#FF4D4D"));
+            northLightPaint.setColor(Color.parseColor(isCream ? "#DC2626" : "#FF4D4D"));
             northLightPaint.setStyle(Paint.Style.FILL);
 
             Paint northDarkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            northDarkPaint.setColor(Color.parseColor("#B91C1C"));
+            northDarkPaint.setColor(Color.parseColor(isCream ? "#991B1B" : "#B91C1C"));
             northDarkPaint.setStyle(Paint.Style.FILL);
 
             Path northLeftFacet = new Path();
@@ -304,7 +436,7 @@ public class CompassWidgetProvider extends AppWidgetProvider {
 
             // Central 24K Gold Spine on North Needle
             Paint spinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            spinePaint.setColor(Color.parseColor("#FDE047"));
+            spinePaint.setColor(Color.parseColor(isCream ? "#F59E0B" : "#FDE047"));
             spinePaint.setStyle(Paint.Style.STROKE);
             spinePaint.setStrokeWidth(1.6f);
             canvas.drawLine(cx, cy - needleOuterNorth + 3f, cx, cy - needleInner - 2f, spinePaint);
@@ -317,7 +449,7 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             northRimTip.close();
             canvas.drawPath(northRimTip, northLightPaint);
 
-            // 4. Draw All 4 Cardinal Labels (N, E, S, W) kept upright for instant readability
+            // 4. Draw Cardinal Labels (N, E, S, W) kept upright
             String[] cardLabels = {"N", "E", "S", "W"};
             int[] cardAngles = {0, 90, 180, 270};
             float cardRadius = outerRadius - 18f;
@@ -332,7 +464,11 @@ public class CompassWidgetProvider extends AppWidgetProvider {
                 float ty = cy - (float) Math.cos(rad) * cardRadius;
 
                 cardPaint.setTextSize(i == 0 ? 22f : 17.5f);
-                cardPaint.setColor(Color.parseColor(i == 0 ? "#EF4444" : "#F8FAFC"));
+                if (isCream) {
+                    cardPaint.setColor(Color.parseColor(i == 0 ? "#DC2626" : "#451A03"));
+                } else {
+                    cardPaint.setColor(Color.parseColor(i == 0 ? "#EF4444" : "#F8FAFC"));
+                }
 
                 canvas.save();
                 canvas.rotate(headingDeg, tx, ty);
@@ -346,20 +482,20 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             // FIXED FOREGROUND OVERLAYS (12 o'clock Lubber Pointer & Spirit-Level Ring)
             // =========================================================================
 
-            // 5. Fixed 12 o'clock Lubber Heading Pointer Triangle + White Jewel Dot
+            // 5. Fixed 12 o'clock Lubber Heading Pointer Triangle + Jewel Dot
             Paint lubberTrianglePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            lubberTrianglePaint.setColor(Color.parseColor("#EF4444"));
+            lubberTrianglePaint.setColor(Color.parseColor(isCream ? "#DC2626" : "#EF4444"));
             lubberTrianglePaint.setStyle(Paint.Style.FILL);
 
             Path lubberPath = new Path();
-            lubberPath.moveTo(cx, 17f);      // Tip pointing straight down at active degree mark
+            lubberPath.moveTo(cx, 17f);
             lubberPath.lineTo(cx - 8f, 3f);
             lubberPath.lineTo(cx + 8f, 3f);
             lubberPath.close();
             canvas.drawPath(lubberPath, lubberTrianglePaint);
 
             Paint jewelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            jewelPaint.setColor(Color.parseColor("#FFFFFF"));
+            jewelPaint.setColor(Color.parseColor(isCream ? "#D4AF37" : "#FFFFFF"));
             jewelPaint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(cx, 4.5f, 2.5f, jewelPaint);
 
@@ -367,9 +503,9 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             float totalTilt = (float) Math.sqrt(pitchDeg * pitchDeg + rollDeg * rollDeg);
             boolean isFlat = totalTilt <= 3.0f;
 
-            // Dark inner hub backing so center text is always high-contrast
+            // Inner hub backing
             Paint hubBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            hubBgPaint.setColor(Color.parseColor("#11151C"));
+            hubBgPaint.setColor(Color.parseColor(isCream ? "#FFFDF7" : "#11151C"));
             hubBgPaint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(cx, cy, hubRadius - 2f, hubBgPaint);
 
@@ -381,8 +517,14 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             canvas.drawCircle(cx, cy, hubRadius, collarPaint);
 
             // Inner Spirit-Level Status Ring (Emerald Green when flat, Amber when tilted)
+            String levelRingColor;
+            if (isCream) {
+                levelRingColor = isFlat ? "#059669" : "#D97706";
+            } else {
+                levelRingColor = isFlat ? "#10B981" : "#F59E0B";
+            }
             Paint levelRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            levelRingPaint.setColor(Color.parseColor(isFlat ? "#10B981" : "#F59E0B"));
+            levelRingPaint.setColor(Color.parseColor(levelRingColor));
             levelRingPaint.setStyle(Paint.Style.STROKE);
             levelRingPaint.setStrokeWidth(2.0f);
             levelRingPaint.setAlpha(isFlat ? 220 : 180);
@@ -392,9 +534,8 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             float bubbleOffsetX = isFlat ? 0f : Math.max(-18f, Math.min(18f, -rollDeg * 1.4f));
             float bubbleOffsetY = isFlat ? 0f : Math.max(-18f, Math.min(18f, pitchDeg * 1.4f));
             Paint bubblePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bubblePaint.setColor(Color.parseColor(isFlat ? "#10B981" : "#F59E0B"));
+            bubblePaint.setColor(Color.parseColor(levelRingColor));
             bubblePaint.setStyle(Paint.Style.FILL);
-            // Place subtle spirit bubble near the top of the inner hub ring when flat, or shifted by tilt
             canvas.drawCircle(cx + bubbleOffsetX, (cy - hubRadius + 10f) + bubbleOffsetY * 0.4f, 3.8f, bubblePaint);
 
             return bitmap;
@@ -426,22 +567,28 @@ public class CompassWidgetProvider extends AppWidgetProvider {
             String status,
             boolean isMeasuring
     ) {
-        if (!isMeasuring) {
-            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            prefs.edit()
-                    .putFloat(KEY_HEADING, heading)
-                    .putFloat(KEY_PITCH, pitch)
-                    .putFloat(KEY_ROLL, roll)
-                    .putString(KEY_TIMESTAMP, status)
-                    .apply();
-        }
+        try {
+            if (!isMeasuring) {
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                prefs.edit()
+                        .putFloat(KEY_HEADING, heading)
+                        .putFloat(KEY_PITCH, pitch)
+                        .putFloat(KEY_ROLL, roll)
+                        .putString(KEY_TIMESTAMP, status)
+                        .apply();
+            }
 
-        AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
-        ComponentName thisWidget = new ComponentName(context, CompassWidgetProvider.class);
-        int[] appWidgetIds = appWidgetManager.getAppWidgetIds(thisWidget);
+            AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+            ComponentName thisWidget = new ComponentName(context, CompassWidgetProvider.class);
+            int[] appWidgetIds = appWidgetManager.getAppWidgetIds(thisWidget);
 
-        for (int widgetId : appWidgetIds) {
-            updateSingleWidget(context, appWidgetManager, widgetId, heading, pitch, roll, status, isMeasuring);
+            if (appWidgetIds != null) {
+                for (int widgetId : appWidgetIds) {
+                    updateSingleWidget(context, appWidgetManager, widgetId, heading, pitch, roll, status, isMeasuring);
+                }
+            }
+        } catch (Throwable t) {
+            // Guard against system service exceptions during background update
         }
     }
 }

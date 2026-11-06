@@ -4,11 +4,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg_cream"
     android:padding="6dp"
     android:gravity="center_horizontal">
 
-    <!-- Top Bar: Red Dot + Title + Level Badge + Launch Button -->
+    <!-- Top Bar: Status Dot + Title + Theme Switch + Level Badge + Launch Button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -28,15 +28,27 @@
             android:contentDescription="Status dot" />
 
         <TextView
+            android:id="@+id/widget_title_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="COMPASS"
-            android:textColor="#94A3B8"
+            android:textColor="#78350F"
             android:textSize="9sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/widget_btn_theme"
+            android:layout_width="22dp"
+            android:layout_height="20dp"
+            android:gravity="center"
+            android:text="🎨"
+            android:textSize="11sp"
+            android:layout_marginStart="3dp"
+            android:includeFontPadding="false"
+            android:contentDescription="Toggle Cream/Dark Theme" />
 
         <TextView
             android:id="@+id/widget_level_badge"
@@ -46,7 +58,7 @@
             android:gravity="end|center_vertical"
             android:layout_marginEnd="6dp"
             android:text="● LEVEL"
-            android:textColor="#10B981"
+            android:textColor="#059669"
             android:textSize="8.5sp"
             android:textStyle="bold"
             android:fontFamily="monospace"
@@ -59,14 +71,14 @@
             android:layout_height="20dp"
             android:gravity="center"
             android:text="↗"
-            android:textColor="#CBD5E1"
+            android:textColor="#78350F"
             android:textSize="12sp"
             android:textStyle="bold"
             android:includeFontPadding="false"
             android:contentDescription="Open full app" />
     </LinearLayout>
 
-    <!-- Center Compass Dial (Tap to check direction) -->
+    <!-- Center Compass Dial (Tap to open full app) -->
     <FrameLayout
         android:id="@+id/widget_dial_container"
         android:layout_width="match_parent"
@@ -83,7 +95,7 @@
             android:src="@drawable/widget_circle_dial"
             android:contentDescription="Compass dial" />
 
-        <!-- Center Text: 8-Direction Code (SW), Full Name (South-West), and Degree (208°) -->
+        <!-- Center Text: 8-Direction Code (SW), Vastu Name (Nairutya • SW), and Degree (208°) -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -96,7 +108,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="N"
-                android:textColor="#FFFFFF"
+                android:textColor="#451A03"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:fontFamily="sans-serif-black"
@@ -106,8 +118,8 @@
                 android:id="@+id/widget_direction_name_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="North"
-                android:textColor="#CBD5E1"
+                android:text="Kuber • North"
+                android:textColor="#B45309"
                 android:textSize="7.5sp"
                 android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
@@ -120,7 +132,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="0°"
-                android:textColor="#FBBF24"
+                android:textColor="#92400E"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:fontFamily="monospace"
@@ -129,6 +141,37 @@
                 android:layout_marginTop="0.5dp" />
         </LinearLayout>
     </FrameLayout>
+
+    <!-- Vedic Astro Bar: Daily Disha Shool & Rahu Kaal Pill -->
+    <LinearLayout
+        android:id="@+id/widget_astro_pill_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:background="@drawable/widget_pill_bg_cream"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginTop="1dp"
+        android:layout_marginBottom="1.5dp">
+
+        <TextView
+            android:id="@+id/widget_astro_pill_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🚫 Shool: West  •  Rahu: 4:30 - 6:00 PM"
+            android:textColor="#92400E"
+            android:textSize="8sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:includeFontPadding="false" />
+    </LinearLayout>
 
     <!-- Bottom Bar: Status / Tap to Check Button -->
     <LinearLayout
@@ -141,10 +184,11 @@
         android:paddingBottom="1.5dp">
 
         <TextView
+            android:id="@+id/widget_refresh_icon"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="↻ "
-            android:textColor="#8A929B"
+            android:textColor="#92400E"
             android:textSize="10sp"
             android:textStyle="bold"
             android:includeFontPadding="false" />
@@ -154,7 +198,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Tap to Check"
-            android:textColor="#8A929B"
+            android:textColor="#92400E"
             android:textSize="8.5sp"
             android:textStyle="bold"
             android:fontFamily="sans-serif"
