@@ -18,11 +18,11 @@ interface CalibrationGuideModalProps {
 
 const CX = 125;
 const CY = 125;
-const RADIUS = 100;
+const RADIUS = 92;
 const VIEWBOX_SIZE = 250;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const TOTAL_SEGMENTS = 36;
-const COMPLETE_THRESHOLD = 85;
+const COMPLETE_THRESHOLD = 80;
 
 export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
   isOpen,
@@ -205,83 +205,41 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
             {isHi ? 'गेंद को घेरे में घुमाएँ' : 'Roll the Ball Around the Circle'}
           </h3>
 
-          <p className={cn('text-xs max-w-[270px] leading-relaxed mb-4', palette.subText)}>
+          <p className={cn('text-xs max-w-[280px] leading-relaxed mb-3 font-medium', palette.subText)}>
             {isHi
-              ? 'स्क्रीन को झुकाएं ताकि लाल गेंद पूरे वृत्त पर घूमे।'
-              : 'Tilt the screen to roll the ball around the circle.'}
+              ? 'फोन को धीरे-धीरे वृत्त (360°) या ∞ (8) के आकार में घुमाएं ताकि गेंद सभी खंडों को पूरा करे।'
+              : 'Slowly tilt phone in a full 360° circle or figure-8 motion to roll the ball.'}
           </p>
 
           {/* Rolling Ball Circle Calibration */}
-          <div className="relative mb-5" style={{ width: 200, height: 210 }}>
+          <div className="relative mb-3 flex items-center justify-center" style={{ width: 220, height: 220 }}>
             <svg
               viewBox={'0 0 ' + VIEWBOX_SIZE + ' ' + VIEWBOX_SIZE}
-              width={200}
-              height={200}
+              width={220}
+              height={220}
               style={{ overflow: 'visible' }}
             >
-              {/* Dashed track circle */}
-              <circle
-                cx={CX}
-                cy={CY}
-                r={RADIUS}
-                fill="none"
-                stroke={palette.trackCircle}
-                strokeWidth={2.5}
-                strokeDasharray="6 4"
-                opacity={0.4}
-              />
-
-              {/* Progress arc ring */}
-              <circle
-                cx={CX}
-                cy={CY}
-                r={RADIUS}
-                fill="none"
-                stroke={palette.progressRing}
-                strokeWidth={5}
-                strokeDasharray={CIRCUMFERENCE}
-                strokeDashoffset={progressOffset}
-                strokeLinecap="round"
-                transform={'rotate(-90 ' + CX + ' ' + CY + ')'}
-                style={{ transition: 'stroke-dashoffset 0.3s ease, stroke 0.4s ease' }}
-              />
-
-              {/* Highlighted circle — static at top as starting guide */}
-              <circle
-                cx={highlightX}
-                cy={highlightY}
-                r={14}
-                fill="none"
-                stroke={palette.progressRing}
-                strokeWidth={3}
-                opacity={0.85}
-              />
-              <circle
-                cx={highlightX}
-                cy={highlightY}
-                r={18}
-                fill="none"
-                stroke={palette.progressRing}
-                strokeWidth={1.5}
-                opacity={0.35}
-              />
-
-              {/* Center icon */}
-              <circle cx={CX} cy={CY} r={18} fill={palette.centerBg} />
-              <text
-                x={CX}
-                y={CY + 6}
-                textAnchor="middle"
-                fontSize={16}
-                fill={isCalibrated ? '#10b981' : '#f59e0b'}
-              >
-                {isCalibrated ? '✓' : '⌖'}
-              </text>
-
-              {/* Ball glow filter */}
               <defs>
+                {/* 3D Rolling Sphere Gradients */}
+                <radialGradient id="amberBall" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stopColor="#fef08a" />
+                  <stop offset="35%" stopColor="#f59e0b" />
+                  <stop offset="100%" stopColor="#b45309" />
+                </radialGradient>
+                <radialGradient id="emeraldBall" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stopColor="#a7f3d0" />
+                  <stop offset="35%" stopColor="#10b981" />
+                  <stop offset="100%" stopColor="#047857" />
+                </radialGradient>
                 <filter id="ballGlow" x="-60%" y="-60%" width="220%" height="220%">
-                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="beadGlow" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="2" result="blur" />
                   <feMerge>
                     <feMergeNode in="blur" />
                     <feMergeNode in="SourceGraphic" />
@@ -289,42 +247,128 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                 </filter>
               </defs>
 
-              {/* Rolling ball */}
+              {/* Outer Guideline Groove */}
+              <circle
+                cx={CX}
+                cy={CY}
+                r={RADIUS}
+                fill="none"
+                stroke={palette.trackCircle}
+                strokeWidth={1.5}
+                strokeDasharray="2 4"
+                opacity={0.35}
+              />
+
+              {/* Cardinal Markers */}
+              <text x={CX} y={CY - RADIUS - 8} textAnchor="middle" fontSize={10} fontWeight="900" fill={palette.trackCircle} opacity={0.85}>N</text>
+              <text x={CX + RADIUS + 10} y={CY + 3.5} textAnchor="middle" fontSize={9} fontWeight="bold" fill={palette.trackCircle} opacity={0.6}>E</text>
+              <text x={CX} y={CY + RADIUS + 14} textAnchor="middle" fontSize={9} fontWeight="bold" fill={palette.trackCircle} opacity={0.6}>S</text>
+              <text x={CX - RADIUS - 10} y={CY + 3.5} textAnchor="middle" fontSize={9} fontWeight="bold" fill={palette.trackCircle} opacity={0.6}>W</text>
+
+              {/* Smooth Progress Arc Ring */}
+              <circle
+                cx={CX}
+                cy={CY}
+                r={RADIUS}
+                fill="none"
+                stroke={isCalibrated ? '#10b981' : '#f59e0b'}
+                strokeWidth={3.5}
+                strokeDasharray={CIRCUMFERENCE}
+                strokeDashoffset={progressOffset}
+                strokeLinecap="round"
+                transform={'rotate(-90 ' + CX + ' ' + CY + ')'}
+                opacity={0.7}
+                style={{ transition: 'stroke-dashoffset 0.25s ease, stroke 0.3s ease' }}
+              />
+
+              {/* 36 Reactive Sector Beads */}
+              {Array.from({ length: TOTAL_SEGMENTS }).map((_, i) => {
+                const theta = (i * (360 / TOTAL_SEGMENTS) - 90) * (Math.PI / 180);
+                const bx = CX + Math.cos(theta) * RADIUS;
+                const by = CY + Math.sin(theta) * RADIUS;
+                const isVisited = visitedSegments.has(i) || isCalibrated;
+                return (
+                  <circle
+                    key={i}
+                    cx={bx}
+                    cy={by}
+                    r={isVisited ? 4 : 2}
+                    fill={isVisited ? (isCalibrated ? '#10b981' : '#f59e0b') : palette.trackCircle}
+                    opacity={isVisited ? 1 : 0.25}
+                    filter={isVisited ? 'url(#beadGlow)' : undefined}
+                    style={{ transition: 'r 0.15s ease, fill 0.3s ease, opacity 0.3s ease' }}
+                  />
+                );
+              })}
+
+              {/* Central Telemetry Hub */}
+              <circle
+                cx={CX}
+                cy={CY}
+                r={36}
+                fill={palette.centerBg}
+                stroke={isCalibrated ? '#10b981' : palette.trackCircle}
+                strokeWidth={1.5}
+                opacity={0.95}
+              />
+              <circle
+                cx={CX}
+                cy={CY}
+                r={28}
+                fill="none"
+                stroke={isCalibrated ? '#10b981' : palette.trackCircle}
+                strokeWidth={1}
+                strokeDasharray="2 3"
+                opacity={0.35}
+              />
+              <text
+                x={CX}
+                y={CY + 5}
+                textAnchor="middle"
+                fontSize={21}
+                fontWeight="900"
+                fontFamily="monospace"
+                fill={isCalibrated ? '#10b981' : (isLight ? '#78350f' : '#fef3c7')}
+              >
+                {progress}%
+              </text>
+              <text
+                x={CX}
+                y={CY + 18}
+                textAnchor="middle"
+                fontSize={8.5}
+                fontWeight="800"
+                letterSpacing="0.06em"
+                fill={isCalibrated ? '#10b981' : '#d97706'}
+              >
+                {isCalibrated ? (isHi ? '✓ पूर्ण' : 'DONE') : (isHi ? 'कवर' : 'COVERED')}
+              </text>
+
+              {/* Rolling 3D Calibration Sphere */}
               <circle
                 cx={ballX}
                 cy={ballY}
                 r={10}
-                fill={isCalibrated ? '#10b981' : '#ef4444'}
+                fill={isCalibrated ? 'url(#emeraldBall)' : 'url(#amberBall)'}
                 filter="url(#ballGlow)"
-                style={{ transition: 'cx 0.08s linear, cy 0.08s linear, fill 0.4s ease' }}
+                style={{ transition: 'cx 0.06s linear, cy 0.06s linear' }}
               />
-              {/* Ball shine */}
+              {/* Specular Light Reflection on Sphere */}
               <circle
-                cx={ballX - 3}
-                cy={ballY - 3}
+                cx={ballX - 2.8}
+                cy={ballY - 2.8}
                 r={3}
-                fill="rgba(255,255,255,0.45)"
-                style={{ transition: 'cx 0.08s linear, cy 0.08s linear' }}
+                fill="rgba(255,255,255,0.7)"
+                style={{ transition: 'cx 0.06s linear, cy 0.06s linear' }}
               />
             </svg>
-
-            {/* Progress % label */}
-            <div
-              className={cn(
-                'absolute left-1/2 -translate-x-1/2 text-xs font-black tabular-nums',
-                isCalibrated ? 'text-emerald-500' : 'text-amber-500'
-              )}
-              style={{ bottom: 0 }}
-            >
-              {progress}%
-            </div>
           </div>
 
           {/* Interference Badge */}
           {magneticInterference && (
             <div
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1 rounded-full border text-[12px] font-bold mb-3',
+                'flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11.5px] font-bold mb-2.5',
                 palette.interfereBg
               )}
             >
@@ -337,17 +381,25 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
             </div>
           )}
 
-          {/* Status text */}
-          <p
-            className={cn(
-              'text-[11px] font-bold mb-4 transition-all',
-              isCalibrated ? 'text-emerald-500' : palette.subText
-            )}
-          >
-            {isCalibrated
-              ? (isHi ? '✓ कैलिब्रेशन पूर्ण!' : '✓ Calibration Complete!')
-              : (isHi ? (coveredPct + '% क्षेत्र कवर हुआ') : (coveredPct + '% of circle covered'))}
-          </p>
+          {/* Sector Coverage Meter & Status */}
+          <div className="w-full max-w-[260px] flex flex-col gap-1.5 mb-4">
+            <div className="flex items-center justify-between text-[11px] font-bold font-mono">
+              <span className={isCalibrated ? 'text-emerald-500 font-black' : palette.subText}>
+                {isCalibrated
+                  ? (isHi ? '✓ 36/36 खंड पूर्ण' : '✓ 36/36 Sectors Complete')
+                  : (isHi ? `${visitedSegments.size}/36 खंड कवर हुए` : `${visitedSegments.size}/36 Sectors Covered`)}
+              </span>
+              <span className={cn('font-black', isCalibrated ? 'text-emerald-500' : 'text-amber-500')}>
+                {progress}%
+              </span>
+            </div>
+            <div className={cn('w-full h-1.5 rounded-full overflow-hidden', isLight ? 'bg-amber-900/15' : 'bg-white/10')}>
+              <div
+                className={cn('h-full rounded-full transition-all duration-300', isCalibrated ? 'bg-emerald-500' : 'bg-gradient-to-r from-amber-500 to-yellow-400')}
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
 
           {/* Action button */}
           <button
