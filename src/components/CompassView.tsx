@@ -2003,60 +2003,62 @@ export const CompassView = () => {
               </div>
             )}
 
-            {/* GPS Location & Coordinates: Row 1 = Pune & Lat/Long (Full width); Row 2 = LIVE badge on Left, LOW Accuracy + Speed in SAME row on Right */}
+            {/* GPS Location & Coordinates: Row 1 = City & Lat/Long (Full width); Row 2 = LIVE badge + ±Accuracy on Left, COG + Speed on Right */}
             <div className={cn("w-full flex flex-col gap-1.5 text-sm pt-2 border-t", palette.pillBorder)}>
-              {/* Row 1: Pune, Maharashtra • 18.5502° N, 73.9194° E */}
-              {/* Row 1: City + Coordinates + Accuracy Pill */}
-              <div className="w-full flex items-center justify-between text-left min-w-0 gap-1.5">
-                <button
-                  onClick={copyCoordinates}
-                  className={cn("flex items-center gap-1.5 font-mono font-bold hover:opacity-80 transition-colors min-w-0 text-left overflow-hidden", palette.gpsCoordText)}
-                  title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
-                >
+              {/* Row 1: City + Full DMS Coordinates (Never truncates) */}
+              <button
+                onClick={copyCoordinates}
+                className={cn("w-full flex items-center gap-1.5 font-mono font-bold hover:opacity-80 transition-colors text-left flex-wrap", palette.gpsCoordText)}
+                title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
+              >
+                <div className="flex items-center gap-1.5 shrink-0">
                   <Globe className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />
-                  <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider truncate shrink-0 max-w-[130px] sm:max-w-none", palette.gpsCityText)}>
+                  <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider", palette.gpsCityText)}>
                     {location?.city
                       ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
                       : (language === 'hi' ? 'स्थान खोज रहे हैं…' : 'Locating…')}
                   </span>
-                  <span className="opacity-40 shrink-0 text-xs">•</span>
-                  <span className="text-[11px] sm:text-xs font-mono font-bold opacity-90 truncate">
-                    {location
-                      ? `N ${toDMS(location.latitude)} E ${toDMS(location.longitude)}`
-                      : locationLoading
-                        ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
-                        : locationError === 'ip'
-                          ? 'IP LOC'
-                          : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
-                  </span>
-                </button>
-                {location?.accuracy != null && (
-                  <span className={cn(
-                    "text-[10px] font-mono font-black px-1.5 py-0.5 rounded border shrink-0",
-                    location.accuracy <= 25
-                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                      : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
-                  )}>
-                    ±{Math.round(location.accuracy)}m
-                  </span>
-                )}
-              </div>
+                </div>
+                <span className="opacity-40 shrink-0 text-xs">•</span>
+                <span className="text-[11px] sm:text-xs font-mono font-bold opacity-90 whitespace-nowrap">
+                  {location
+                    ? `N ${toDMS(location.latitude)}  E ${toDMS(location.longitude)}`
+                    : locationLoading
+                      ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
+                      : locationError === 'ip'
+                        ? 'IP LOC'
+                        : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
+                </span>
+              </button>
 
               {/* Row 2: LIVE Status on Left, LOW Accuracy + Speed in the SAME row on Right */}
               <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
-                {/* Left: LIVE / OFFLINE Status Badge below Pune */}
-                <span className={cn(
-                  "text-[12px] sm:text-[11px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 leading-none shadow-xs",
-                  isLocationLive
-                    ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                    : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/15 text-amber-300 border-amber-500/30")
-                )}>
+                {/* Left: LIVE / OFFLINE Status Badge + Accuracy Pill */}
+                <div className="flex items-center gap-1.5 shrink-0">
                   <span className={cn(
-                    "w-1.5 h-1.5 rounded-full shrink-0",
-                    isLocationLive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-                  )} />
-                  <span>{isLocationLive ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'ऑफ़लाइन' : 'OFFLINE')}</span>
-                </span>
+                    "text-[12px] sm:text-[11px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 leading-none shadow-xs",
+                    isLocationLive
+                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                      : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/15 text-amber-300 border-amber-500/30")
+                  )}>
+                    <span className={cn(
+                      "w-1.5 h-1.5 rounded-full shrink-0",
+                      isLocationLive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                    )} />
+                    <span>{isLocationLive ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'ऑफ़लाइन' : 'OFFLINE')}</span>
+                  </span>
+
+                  {location?.accuracy != null && (
+                    <span className={cn(
+                      "text-[11px] sm:text-[11px] font-mono font-black px-2 py-1 rounded-lg border shrink-0 leading-none shadow-xs",
+                      location.accuracy <= 25
+                        ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                        : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                    )}>
+                      ±{Math.round(location.accuracy)}m
+                    </span>
+                  )}
+                </div>
 
                 {/* Right: Accuracy Badge (LOW) + COG + Speed readout in SAME row as LIVE */}
                 <div className="flex items-center gap-1.5 shrink-0 ml-auto">
