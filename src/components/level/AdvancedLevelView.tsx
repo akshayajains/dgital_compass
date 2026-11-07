@@ -828,29 +828,29 @@ export const AdvancedLevelView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ── 3-METRIC ROW: PITCH, ROLL, SLOPE (THEME HARMONIZED & BALANCED) ── */}
-      <div className="w-full grid grid-cols-3 gap-2 my-2.5">
+      {/* ── 4-METRIC ROW: PITCH, ROLL, SLOPE, MM/M (THEME HARMONIZED & BALANCED) ── */}
+      <div className="w-full grid grid-cols-4 gap-1.5 sm:gap-2 my-2.5">
         {/* Metric 1: Pitch (Y) */}
         <div className={cn(
-          "px-2 py-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all text-center",
+          "px-1.5 py-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all text-center",
           isLight
             ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]"
             : "bg-black/35 border-white/15 text-stone-100"
         )}>
           <span className={cn(
-            "text-[11px] sm:text-xs font-black uppercase tracking-wider truncate",
+            "text-[10.5px] sm:text-xs font-black uppercase tracking-wider truncate",
             isLight ? "text-[#7D5226]" : "text-amber-400"
           )}>
-            {isHi ? 'पिच (Y-अक्ष)' : 'Pitch (Y)'}
+            {isHi ? 'पिच (Y)' : 'Pitch (Y)'}
           </span>
           <div className="my-1">
             <span className={cn(
-              "text-base sm:text-lg font-black font-mono tracking-tight flex items-center justify-center gap-1",
+              "text-sm sm:text-base font-black font-mono tracking-tight flex items-center justify-center gap-0.5",
               Math.abs(displayPitch) <= 0.2 
                 ? (isLight ? "text-emerald-800 font-extrabold" : "text-emerald-400 font-extrabold") 
                 : (isLight ? "text-[#3E2718]" : "text-stone-100")
             )}>
-              <span className="text-xs opacity-70">{displayPitch >= 0 ? '▲' : '▼'}</span>
+              <span className="text-[10px] opacity-70">{displayPitch >= 0 ? '▲' : '▼'}</span>
               <span>{formatAngleUnit(displayPitch, levelUnit)}</span>
             </span>
           </div>
@@ -864,25 +864,25 @@ export const AdvancedLevelView: React.FC<Props> = ({
 
         {/* Metric 2: Roll (X) */}
         <div className={cn(
-          "px-2 py-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all text-center",
+          "px-1.5 py-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all text-center",
           isLight
             ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]"
             : "bg-black/35 border-white/15 text-stone-100"
         )}>
           <span className={cn(
-            "text-[11px] sm:text-xs font-black uppercase tracking-wider truncate",
+            "text-[10.5px] sm:text-xs font-black uppercase tracking-wider truncate",
             isLight ? "text-[#7D5226]" : "text-amber-400"
           )}>
-            {isHi ? 'रोल (X-अक्ष)' : 'Roll (X)'}
+            {isHi ? 'रोल (X)' : 'Roll (X)'}
           </span>
           <div className="my-1">
             <span className={cn(
-              "text-base sm:text-lg font-black font-mono tracking-tight flex items-center justify-center gap-1",
+              "text-sm sm:text-base font-black font-mono tracking-tight flex items-center justify-center gap-0.5",
               Math.abs(displayRoll) <= 0.2 
                 ? (isLight ? "text-emerald-800 font-extrabold" : "text-emerald-400 font-extrabold") 
                 : (isLight ? "text-[#3E2718]" : "text-stone-100")
             )}>
-              <span className="text-xs opacity-70">{displayRoll >= 0 ? '►' : '◄'}</span>
+              <span className="text-[10px] opacity-70">{displayRoll >= 0 ? '►' : '◄'}</span>
               <span>{formatAngleUnit(displayRoll, levelUnit)}</span>
             </span>
           </div>
@@ -896,20 +896,20 @@ export const AdvancedLevelView: React.FC<Props> = ({
 
         {/* Metric 3: Slope % */}
         <div className={cn(
-          "px-2 py-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all text-center",
+          "px-1.5 py-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all text-center",
           isLight
             ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]"
             : "bg-black/35 border-white/15 text-stone-100"
         )}>
           <span className={cn(
-            "text-[11px] sm:text-xs font-black uppercase tracking-wider truncate",
+            "text-[10.5px] sm:text-xs font-black uppercase tracking-wider truncate",
             isLight ? "text-[#7D5226]" : "text-amber-400"
           )}>
-            {isHi ? 'ढलान (Slope)' : 'Slope Grade'}
+            {isHi ? 'ढलान %' : 'Slope %'}
           </span>
           <div className="my-1">
             <span className={cn(
-              "text-base sm:text-lg font-black font-mono tracking-tight",
+              "text-sm sm:text-base font-black font-mono tracking-tight",
               displayTotal <= 0.2
                 ? (isLight ? "text-emerald-800 font-extrabold" : "text-emerald-400 font-extrabold")
                 : (isLight ? "text-[#3E2718]" : "text-stone-100")
@@ -922,6 +922,37 @@ export const AdvancedLevelView: React.FC<Props> = ({
             isLight ? "text-[#8C6239]" : "text-stone-400"
           )}>
             1:{roofRatio}
+          </span>
+        </div>
+
+        {/* Metric 4: Rise Rate (mm/m) */}
+        <div className={cn(
+          "px-1.5 py-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all text-center",
+          isLight
+            ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]"
+            : "bg-black/35 border-white/15 text-stone-100"
+        )}>
+          <span className={cn(
+            "text-[10.5px] sm:text-xs font-black uppercase tracking-wider truncate",
+            isLight ? "text-[#7D5226]" : "text-amber-400"
+          )}>
+            mm/m
+          </span>
+          <div className="my-1">
+            <span className={cn(
+              "text-sm sm:text-base font-black font-mono tracking-tight",
+              displayTotal <= 0.2
+                ? (isLight ? "text-emerald-800 font-extrabold" : "text-emerald-400 font-extrabold")
+                : (isLight ? "text-[#3E2718]" : "text-stone-100")
+            )}>
+              {mmPerMeter}
+            </span>
+          </div>
+          <span className={cn(
+            "text-[10px] font-mono font-bold truncate",
+            isLight ? "text-[#8C6239]" : "text-stone-400"
+          )}>
+            {roofRatio}"/ft
           </span>
         </div>
       </div>
@@ -1079,20 +1110,7 @@ export const AdvancedLevelView: React.FC<Props> = ({
         )}
       </div>
 
-      {/* ── Calibration Footer Guide ── */}
-      <div className={cn(
-        "w-full rounded-2xl p-3 border mt-1.5 text-center shadow-sm",
-        isLight ? "border-amber-400/60 bg-amber-50/90 text-amber-950" : "border-amber-500/25 bg-amber-950/20 text-stone-300"
-      )}>
-        <div className={cn("text-[11px] sm:text-xs font-black uppercase tracking-[0.20em]", isLight ? "text-amber-900" : "text-amber-300")}>
-          {isHi ? 'सर्कल रोल सेंसर कैलिब्रेशन' : 'Circular Sensor Calibration'}
-        </div>
-        <p className={cn("mt-1 text-[12px] sm:text-[11px] leading-relaxed font-medium", isLight ? "text-amber-950" : "text-stone-300 opacity-90")}>
-          {displayLevel
-            ? (isHi ? '✓ समतल लॉक प्राप्त। सतह माउंटिंग, फ्लोर-प्लान व कैमरा ऑडिट के लिए तैयार।' : '✓ Perfect level lock achieved. Ready for mounting, framing, and surface audits.')
-            : (isHi ? 'सटीक शून्य विचलन के लिए फोन को झुकाकर लेवल स्क्वायर को केंद्र पर लाएं।' : 'Tilt phone to align level square to dead center target, and calibrate if needed.')}
-        </p>
-      </div>
+
 
     </div>
   );

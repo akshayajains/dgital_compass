@@ -278,17 +278,17 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
       return {
         titleEn: 'Audit Pending — Tap rooms below to configure',
         titleHi: 'ऑडिट प्रतीक्षारत — नीचे कमरों की दिशा सेट करें',
-        color: 'text-stone-300',
-        bg: 'bg-stone-500/10 border-stone-500/30',
-        barColor: 'from-stone-500 to-stone-400'
+        color: palette.isLight ? 'text-[#3E2718]' : 'text-stone-100',
+        bg: palette.isLight ? 'bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]' : 'bg-black/35 border-white/15 text-stone-100',
+        barColor: 'from-amber-500 to-amber-600'
       };
     }
     if (totalScore >= 88) {
       return {
         titleEn: 'Param Shubh (Excellent Vastu)',
         titleHi: 'परम शुभ (सर्वोत्तम वास्तु संतुलन)',
-        color: 'text-emerald-400',
-        bg: 'bg-emerald-500/15 border-emerald-500/40',
+        color: palette.isLight ? 'text-emerald-950 font-black' : 'text-emerald-400',
+        bg: palette.isLight ? 'bg-emerald-50/90 border-emerald-400/80 text-emerald-950' : 'bg-emerald-500/15 border-emerald-500/40 text-stone-100',
         barColor: 'from-emerald-500 to-green-400'
       };
     }
@@ -296,8 +296,8 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
       return {
         titleEn: 'Shubh (Good Vastu Harmony)',
         titleHi: 'शुभ (सकारात्मक वास्तु ऊर्जा)',
-        color: 'text-emerald-300',
-        bg: 'bg-emerald-500/10 border-emerald-500/30',
+        color: palette.isLight ? 'text-emerald-900 font-black' : 'text-emerald-300',
+        bg: palette.isLight ? 'bg-emerald-50/70 border-emerald-400/60 text-emerald-950' : 'bg-emerald-500/10 border-emerald-500/30 text-stone-100',
         barColor: 'from-teal-500 to-emerald-400'
       };
     }
@@ -305,19 +305,38 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
       return {
         titleEn: 'Madhyam (Moderate — Remedies Suggested)',
         titleHi: 'मध्यम (साधारण — दोष निवारण आवश्यक)',
-        color: 'text-amber-400',
-        bg: 'bg-amber-500/15 border-amber-500/40',
+        color: palette.isLight ? 'text-amber-950 font-black' : 'text-amber-400',
+        bg: palette.isLight ? 'bg-amber-50/90 border-amber-400/60 text-amber-950' : 'bg-amber-500/15 border-amber-500/40 text-stone-100',
         barColor: 'from-amber-500 to-yellow-400'
       };
     }
     return {
       titleEn: 'Dosha Prabal (Significant Remedies Needed)',
       titleHi: 'दोष प्रबल (तत्काल वास्तु उपाय अनुशंसित)',
-      color: 'text-red-400',
-      bg: 'bg-red-500/15 border-red-500/40',
+      color: palette.isLight ? 'text-rose-950 font-black' : 'text-red-400',
+      bg: palette.isLight ? 'bg-rose-50/90 border-rose-400/60 text-rose-950' : 'bg-red-500/15 border-red-500/40 text-stone-100',
       barColor: 'from-red-500 to-rose-400'
     };
-  }, [totalScore, auditedCount]);
+  }, [totalScore, auditedCount, palette.isLight]);
+
+  // Quick Preset: Auto-populate recommended Vedic directions
+  const handleAutoPopulateVedicLayout = () => {
+    const demo: Record<string, string> = {
+      entrance: 'N',
+      kitchen: 'SE',
+      master_bedroom: 'SW',
+      pooja: 'NE',
+      living_room: 'E',
+      toilet: 'NW',
+      study: 'E',
+      treasury: 'N'
+    };
+    setRoomDirections(demo);
+    try {
+      Haptics.impact({ style: ImpactStyle.Medium });
+    } catch {}
+    onHaptic?.(ImpactStyle.Medium);
+  };
 
   const handleShareReport = async () => {
     const lines = [
@@ -429,16 +448,23 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
           </div>
 
           <div className="flex flex-col text-left">
-            <span className={cn("text-xs font-black tracking-wide", ratingDetails.color)}>
+            <span className={cn("text-xs sm:text-sm font-black tracking-wide", ratingDetails.color)}>
               {isHi ? ratingDetails.titleHi : ratingDetails.titleEn}
             </span>
             <div className="flex items-center gap-2 mt-1.5 text-[11px] font-bold">
-              <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 border border-emerald-500/30">
+              <span className={cn(
+                "px-2.5 py-0.5 rounded-full border shadow-2xs font-bold",
+                auspiciousCount > 0
+                  ? (palette.isLight ? "bg-emerald-100 text-emerald-950 border-emerald-400 font-extrabold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                  : (palette.isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/50" : "bg-white/5 text-stone-300 border-white/10")
+              )}>
                 ✓ {auspiciousCount} {isHi ? 'शुभ' : 'Auspicious'}
               </span>
               <span className={cn(
-                "px-2 py-0.5 rounded-full border",
-                doshaCount > 0 ? "bg-orange-500/20 text-orange-400 border-orange-500/30" : "bg-stone-500/10 text-stone-500 border-stone-500/20"
+                "px-2.5 py-0.5 rounded-full border shadow-2xs font-bold",
+                doshaCount > 0
+                  ? (palette.isLight ? "bg-rose-100 text-rose-950 border-rose-400 font-extrabold" : "bg-rose-500/20 text-rose-300 border-rose-500/40")
+                  : (palette.isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/50" : "bg-stone-500/10 text-stone-300 border-stone-500/20")
               )}>
                 ⚠ {doshaCount} {isHi ? 'दोष' : 'Dosha'}
               </span>
@@ -465,22 +491,35 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
         </button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <span className={cn("text-xs font-extrabold uppercase tracking-wider", palette.headingText)}>
+      {/* Filter Tabs & Quick Action */}
+      <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+        <span className={cn("text-xs font-black uppercase tracking-wider", palette.headingText)}>
           {isHi ? 'कक्ष व दिशा निर्धारण:' : 'Room & Direction Audit:'}
         </span>
-        <button
-          onClick={() => setShowDoshaOnly(!showDoshaOnly)}
-          className={cn(
-            "text-[12px] font-black px-2.5 py-1 rounded-full border transition-all active:scale-95",
-            showDoshaOnly
-              ? "bg-rose-500 text-white border-rose-600 shadow-sm"
-              : `${palette.pillBg} ${palette.pillBorder} ${palette.pillUnitText}`
-          )}
-        >
-          {showDoshaOnly ? (isHi ? 'दोष केवल (सक्रिय)' : 'Doshas Only') : (isHi ? 'सभी कक्ष' : 'All Rooms')}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={handleAutoPopulateVedicLayout}
+            title={isHi ? "आदर्श वैदिक लेआउट सेट करें" : "Auto-fill recommended layout"}
+            className={cn(
+              "text-[11px] font-black px-2.5 py-1 rounded-full border transition-all active:scale-95 flex items-center gap-1 shadow-2xs",
+              palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/70 text-[#7D5226] hover:bg-[#F0E4D2]" : "bg-white/10 border-white/15 text-amber-300 hover:text-white"
+            )}
+          >
+            <Sparkles className="w-3 h-3 text-amber-500" />
+            <span>{isHi ? 'आदर्श लेआउट भरें' : 'Auto-Fill Ideal'}</span>
+          </button>
+          <button
+            onClick={() => setShowDoshaOnly(!showDoshaOnly)}
+            className={cn(
+              "text-[11px] font-black px-2.5 py-1 rounded-full border transition-all active:scale-95 shadow-2xs",
+              showDoshaOnly
+                ? "bg-rose-500 text-white border-rose-600 shadow-sm"
+                : (palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/70 text-[#5C3818]" : `${palette.pillBg} ${palette.pillBorder} ${palette.pillUnitText}`)
+            )}
+          >
+            {showDoshaOnly ? (isHi ? 'दोष केवल (सक्रिय)' : 'Doshas Only') : (isHi ? 'सभी कक्ष' : 'All Rooms')}
+          </button>
+        </div>
       </div>
 
       {/* Room Audit Cards */}
@@ -494,13 +533,13 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
             <div
               key={room.id}
               className={cn(
-                "rounded-xl border transition-all duration-200 overflow-hidden shadow-sm",
+                "rounded-2xl border transition-all duration-200 overflow-hidden shadow-xs",
                 palette.isLight
                   ? (isAuspicious
-                      ? "bg-white/90 border-emerald-500/35 hover:bg-white"
+                      ? "bg-emerald-500/10 border-emerald-400/60 hover:border-emerald-500 text-[#143d2b]"
                       : isDosha
-                      ? "bg-rose-50/80 border-rose-400/40"
-                      : "bg-white/80 border-stone-300/80 hover:bg-white")
+                      ? "bg-rose-500/10 border-rose-400/60 hover:border-rose-500 text-[#4a1818]"
+                      : "bg-[#FAF3E8]/95 border-[#C9A67E]/60 hover:border-amber-500 text-[#3E2718]")
                   : (isAuspicious
                       ? "bg-black/35 border-emerald-500/30 hover:bg-black/50"
                       : isDosha
@@ -521,7 +560,13 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
                     </span>
                     <span className={cn(
                       "text-[12px] font-bold mt-0.5 flex items-center gap-1",
-                      !room.selectedDir ? (palette.isLight ? "text-stone-700" : "text-stone-300") : isAuspicious ? (palette.isLight ? "text-emerald-700" : "text-emerald-400") : isDosha ? "text-rose-400" : palette.pillUnitText
+                      !room.selectedDir 
+                        ? (palette.isLight ? "text-[#7D5226]" : "text-stone-300") 
+                        : isAuspicious 
+                        ? (palette.isLight ? "text-emerald-800" : "text-emerald-400") 
+                        : isDosha 
+                        ? (palette.isLight ? "text-rose-800" : "text-rose-400") 
+                        : (palette.isLight ? "text-[#5C3818]" : palette.pillUnitText)
                     )}>
                       {!room.selectedDir
                         ? (isHi ? '○ दिशा सेट नहीं है (टैप करें)' : '○ Direction not set (tap)')
@@ -534,22 +579,22 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
                 <div className="flex items-center gap-2">
                   {/* Current Direction Badge */}
                   <span className={cn(
-                    "px-2.5 py-1 rounded-lg font-black text-xs font-mono border tracking-tight",
+                    "px-2.5 py-1 rounded-xl font-black text-xs font-mono border tracking-tight shadow-2xs",
                     !room.selectedDir
-                      ? (palette.isLight ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-white/5 text-stone-300 border-white/10")
+                      ? (palette.isLight ? "bg-[#F0E4D2] text-[#5C3818] border-[#C9A67E]/70 font-black" : "bg-white/5 text-stone-300 border-white/10")
                       : isAuspicious
-                      ? `${palette.pillBg} ${palette.pillBorder} ${palette.pillUnitText} shadow-sm`
+                      ? "bg-emerald-100 text-emerald-950 border-emerald-400 shadow-xs font-black"
                       : isDosha
-                      ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                      : `${palette.pillBg} ${palette.pillBorder} ${palette.pillUnitText}`
+                      ? "bg-rose-100 text-rose-950 border-rose-400 shadow-xs font-black"
+                      : (palette.isLight ? "bg-[#F0E4D2] text-[#5C3818] border-[#C9A67E]/60 font-black" : `${palette.pillBg} ${palette.pillBorder} ${palette.pillUnitText}`)
                   )}>
                     {room.selectedDir ?? (isHi ? 'सेट करें' : 'Set')}
                   </span>
 
                   {isExpanded ? (
-                    <ChevronUp className={cn("w-4 h-4", palette.isLight ? "text-stone-500" : "text-stone-300")} />
+                    <ChevronUp className={cn("w-4 h-4", palette.isLight ? "text-[#7D5226]" : "text-stone-300")} />
                   ) : (
-                    <ChevronDown className={cn("w-4 h-4", palette.isLight ? "text-stone-500" : "text-stone-300")} />
+                    <ChevronDown className={cn("w-4 h-4", palette.isLight ? "text-[#7D5226]" : "text-stone-300")} />
                   )}
                 </div>
               </div>
@@ -558,12 +603,12 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
               {isExpanded && (
                 <div className={cn(
                   "p-3 pt-0 border-t flex flex-col gap-3",
-                  palette.isLight ? "border-stone-200 bg-stone-50/50" : "border-white/10 bg-black/20"
+                  palette.isLight ? "border-[#C9A67E]/30 bg-[#F5EADB]/40" : "border-white/10 bg-black/20"
                 )}>
                   {/* Direction Picker Buttons */}
                   <div className="mt-2.5">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className={cn("text-[12px] font-bold uppercase tracking-wider", palette.isLight ? "text-stone-500" : "text-stone-300")}>
+                    <div className="flex items-center justify-between mb-2 flex-wrap gap-1">
+                      <span className={cn("text-[12px] font-bold uppercase tracking-wider", palette.isLight ? "text-[#7D5226]" : "text-stone-300")}>
                         {isHi ? 'दिशा चुनें:' : 'Select Direction:'}
                       </span>
                       {currentHeading !== null && (
@@ -572,10 +617,13 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
                             e.stopPropagation();
                             handleTagWithCurrentHeading(room.id);
                           }}
-                          className="flex items-center gap-1 text-[11px] font-black text-amber-500 hover:text-amber-400"
+                          className={cn(
+                            "flex items-center gap-1.5 text-[11px] font-black px-2.5 py-1 rounded-lg border transition-all active:scale-95 shadow-2xs",
+                            palette.isLight ? "bg-amber-100/90 text-amber-950 border-amber-400 hover:bg-amber-200" : "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                          )}
                         >
-                          <Compass className="w-3 h-3" />
-                          <span>{isHi ? 'वर्तमान दिशा टैग करें' : 'Tag Live Compass Direction'}</span>
+                          <Compass className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                          <span>{isHi ? `वर्तमान दिशा (${Math.round(currentHeading)}°) से सेट करें` : `Set Live Heading (${Math.round(currentHeading)}°)`}</span>
                         </button>
                       )}
                     </div>
@@ -591,20 +639,20 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
                             key={dir}
                             onClick={() => handleSelectDirection(room.id, dir)}
                             className={cn(
-                              "py-1.5 px-1 rounded-lg text-xs font-black font-mono border transition-all active:scale-95 flex flex-col items-center",
+                              "py-2 px-1 rounded-xl text-xs font-black font-mono border transition-all active:scale-95 flex flex-col items-center shadow-2xs",
                               isSelected
                                 ? (isDirAuspicious
-                                    ? "bg-emerald-500 text-stone-950 border-emerald-400 shadow-md font-black"
+                                    ? "bg-emerald-600 text-white border-emerald-700 shadow-md font-black"
                                     : isDirDosha
-                                    ? "bg-red-500 text-white border-red-400 shadow-md font-black"
-                                    : "bg-amber-500 text-stone-950 border-amber-400 shadow-md font-black")
+                                    ? "bg-rose-600 text-white border-rose-700 shadow-md font-black"
+                                    : "bg-amber-500 text-stone-950 border-amber-600 shadow-md font-black")
                                 : (palette.isLight
-                                    ? "bg-white text-stone-700 border-stone-300 hover:bg-stone-100"
+                                    ? "bg-[#FAF3E8] text-[#3E2718] border-[#C9A67E]/50 hover:bg-[#F0E4D2]"
                                     : "bg-white/5 text-stone-300 border-white/10 hover:bg-white/10")
                             )}
                           >
                             <span>{dir}</span>
-                            <span className="text-[7.5px] font-bold opacity-80 mt-0.5">
+                            <span className="text-[8px] font-bold opacity-80 mt-0.5">
                               {isHi ? DIRECTION_LABELS[dir]?.hi : DIRECTION_LABELS[dir]?.en}
                             </span>
                           </button>
@@ -615,21 +663,21 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
 
                   {/* Remedial Guidance Box */}
                   <div className={cn(
-                    "p-2.5 rounded-xl border text-xs leading-relaxed flex items-start gap-2",
+                    "p-3 rounded-xl border text-xs leading-relaxed flex items-start gap-2 shadow-2xs",
                     palette.isLight
                       ? (isDosha
-                        ? "bg-red-50 border-red-300 text-red-900"
-                        : "bg-amber-50 border-amber-300 text-amber-900")
+                        ? "bg-rose-500/12 border-rose-300 text-[#4a1818]"
+                        : "bg-amber-500/12 border-amber-300 text-[#5C3818]")
                       : (isDosha
                         ? "bg-red-500/10 border-red-500/30 text-red-200"
                         : "bg-amber-500/10 border-amber-500/30 text-amber-200")
                   )}>
-                    <Info className={cn("w-4 h-4 shrink-0 mt-0.5", palette.isLight ? "text-amber-600" : "text-amber-400")} />
+                    <Info className={cn("w-4 h-4 shrink-0 mt-0.5", palette.isLight ? (isDosha ? "text-rose-700" : "text-amber-700") : "text-amber-400")} />
                     <div>
-                      <span className={cn("font-bold block mb-0.5", palette.isLight ? "text-amber-700" : "text-amber-400")}>
+                      <span className={cn("font-black block mb-0.5", palette.isLight ? (isDosha ? "text-rose-900" : "text-amber-900") : "text-amber-400")}>
                         {isDosha ? (isHi ? 'दोष निवारण उपाय:' : 'Vedic Remedy:') : (isHi ? 'वास्तु मार्गदर्शन:' : 'Vedic Guidance:')}
                       </span>
-                      <span className={palette.isLight ? "text-stone-700" : "text-stone-300"}>
+                      <span className={cn("font-medium", palette.isLight ? "text-[#3E2718]" : "text-stone-300")}>
                         {isHi ? room.remedyHi : room.remedyEn}
                       </span>
                     </div>

@@ -2006,28 +2006,41 @@ export const CompassView = () => {
             {/* GPS Location & Coordinates: Row 1 = Pune & Lat/Long (Full width); Row 2 = LIVE badge on Left, LOW Accuracy + Speed in SAME row on Right */}
             <div className={cn("w-full flex flex-col gap-1.5 text-sm pt-2 border-t", palette.pillBorder)}>
               {/* Row 1: Pune, Maharashtra • 18.5502° N, 73.9194° E */}
-              <button
-                onClick={copyCoordinates}
-                className={cn("w-full flex items-center gap-1.5 font-mono font-bold hover:opacity-80 transition-colors min-w-0 text-left overflow-hidden", palette.gpsCoordText)}
-                title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
-              >
-                <Globe className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />
-                <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider truncate shrink-0 max-w-[160px] sm:max-w-none", palette.gpsCityText)}>
-                  {location?.city
-                    ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
-                    : (language === 'hi' ? 'स्थान खोज रहे हैं…' : 'Locating…')}
-                </span>
-                <span className="opacity-40 shrink-0 text-xs">•</span>
-                <span className="text-[11px] sm:text-xs font-mono font-bold opacity-90 truncate">
-                  {location
-                    ? (() => { const acc = location.accuracy != null ? Math.round(location.accuracy) : null; return `N ${toDMS(location.latitude)}  E ${toDMS(location.longitude)}${acc != null ? ` ±${acc}m` : ''}`; })()
-                    : locationLoading
-                      ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
-                      : locationError === 'ip'
-                        ? 'IP LOC'
-                        : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
-                </span>
-              </button>
+              {/* Row 1: City + Coordinates + Accuracy Pill */}
+              <div className="w-full flex items-center justify-between text-left min-w-0 gap-1.5">
+                <button
+                  onClick={copyCoordinates}
+                  className={cn("flex items-center gap-1.5 font-mono font-bold hover:opacity-80 transition-colors min-w-0 text-left overflow-hidden", palette.gpsCoordText)}
+                  title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
+                >
+                  <Globe className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />
+                  <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider truncate shrink-0 max-w-[130px] sm:max-w-none", palette.gpsCityText)}>
+                    {location?.city
+                      ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
+                      : (language === 'hi' ? 'स्थान खोज रहे हैं…' : 'Locating…')}
+                  </span>
+                  <span className="opacity-40 shrink-0 text-xs">•</span>
+                  <span className="text-[11px] sm:text-xs font-mono font-bold opacity-90 truncate">
+                    {location
+                      ? `N ${toDMS(location.latitude)} E ${toDMS(location.longitude)}`
+                      : locationLoading
+                        ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
+                        : locationError === 'ip'
+                          ? 'IP LOC'
+                          : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
+                  </span>
+                </button>
+                {location?.accuracy != null && (
+                  <span className={cn(
+                    "text-[10px] font-mono font-black px-1.5 py-0.5 rounded border shrink-0",
+                    location.accuracy <= 25
+                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                      : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                  )}>
+                    ±{Math.round(location.accuracy)}m
+                  </span>
+                )}
+              </div>
 
               {/* Row 2: LIVE Status on Left, LOW Accuracy + Speed in the SAME row on Right */}
               <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
@@ -2107,54 +2120,7 @@ export const CompassView = () => {
               </div>
             </div>
 
-            {/* Surface Level: Pitch, Roll + Mini Bubble Preview + Open Level Tab (without duplicated LEVEL label) */}
-            <div className={cn("w-full flex items-center justify-between text-sm pt-2 border-t gap-2", palette.pillBorder)}>
-              <div className="flex items-center gap-2.5 min-w-0">
-                {/* Mini Live Spirit Bubble Indicator */}
-                <div className={cn(
-                  "w-12 h-6 rounded-full border relative flex items-center justify-center overflow-hidden transition-colors shrink-0",
-                  isLevel 
-                    ? "bg-emerald-950/60 border-emerald-400/80 shadow-[0_0_8px_rgba(16,185,129,0.3)]" 
-                    : "bg-stone-900/60 border-amber-500/40"
-                )}>
-                  {/* Center Crosshair Pip */}
-                  <div className="absolute inset-y-0 left-1/2 w-[1px] bg-white/20 -translate-x-1/2" />
-                  <div className="absolute inset-x-0 top-1/2 h-[1px] bg-white/20 -translate-y-1/2" />
-                  {/* Live Floating Bubble */}
-                  <div 
-                    className={cn(
-                      "w-2.5 h-2.5 rounded-full transition-transform duration-75 shadow-sm",
-                      isLevel ? "bg-emerald-400 shadow-[0_0_6px_#10b981]" : "bg-amber-400 shadow-[0_0_6px_#f59e0b]"
-                    )}
-                    style={{
-                      transform: `translate(${Math.max(-14, Math.min(14, effectiveRoll * 1.4))}px, ${Math.max(-3.5, Math.min(3.5, effectivePitch * 0.7))}px)`
-                    }}
-                  />
-                </div>
-                <div className="flex flex-col items-start text-left">
-                  <span className={cn("text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5", palette.gpsCityText)}>
-                    <span>{language === 'hi' ? 'सतह स्तर' : 'SURFACE LEVEL'}</span>
-                    {tareOffset && <span className="text-amber-400 font-black text-[12px]">TARE</span>}
-                  </span>
-                  <span className={cn("text-[11.5px] font-mono font-bold whitespace-nowrap", palette.pillLabelText)}>
-                    PITCH {effectivePitch.toFixed(1)}° • ROLL {effectiveRoll.toFixed(1)}°
-                  </span>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setMainTab('level');
-                  triggerHapticFeedback();
-                }}
-                className={cn(
-                  "px-3.5 py-1.5 rounded-xl border text-sm font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors",
-                  palette.pillBg, palette.pillBorder, palette.pillText, palette.actionBtnHover
-                )}
-              >
-                <Gauge className="w-3.5 h-3.5" />
-                <span>{language === 'hi' ? 'खोलें' : 'OPEN'}</span>
-              </button>
-            </div>
+
 
             {/* Solar Cycle Times: RISE (shifted left) | LIVE COUNTDOWN | SET (with right clearance) */}
             <div className={cn("w-full flex items-center justify-between text-[11px] sm:text-xs font-bold px-1 sm:px-2 pt-2 border-t font-mono gap-1.5", palette.pillBorder, palette.pillLabelText)}>
