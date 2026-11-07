@@ -767,22 +767,6 @@ export const AdvancedLevelView: React.FC<Props> = ({
               <div className={cn("w-2 h-2 rounded-sm shadow-sm", displayLevel ? "bg-white" : (isLight ? "bg-white/80" : "bg-stone-950/60"))} />
             </div>
           </div>
-
-          {/* Live Floating Signed Degree Badges */}
-          <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-30 pointer-events-none">
-            <span className={cn(
-              "px-2 py-0.5 rounded-lg text-[12px] font-black font-mono border shadow-sm",
-              isLight ? "bg-white/90 text-teal-800 border-teal-300" : "bg-black/60 text-emerald-300 border-emerald-500/40"
-            )}>
-              P {formatAngleUnit(displayPitch, levelUnit)}
-            </span>
-            <span className={cn(
-              "px-2 py-0.5 rounded-lg text-[12px] font-black font-mono border shadow-sm",
-              isLight ? "bg-white/90 text-sky-800 border-sky-300" : "bg-black/60 text-sky-300 border-sky-500/40"
-            )}>
-              R {formatAngleUnit(displayRoll, levelUnit)}
-            </span>
-          </div>
         </div>
       ) : (
         /* ── DUAL TUBULAR SPIRIT VIALS (HORIZONTAL ROLL & VERTICAL PITCH) ── */
@@ -844,39 +828,132 @@ export const AdvancedLevelView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ── ENGINEERING METRICS GRID (SLOPE %, ROOF 1:X, MM/M) ── */}
-      <div className="w-full grid grid-cols-2 gap-1.5 my-1.5">
-        <div className={cn("p-2 rounded-xl border flex flex-col items-center shadow-sm", isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10")}>
-          <span className={cn("text-[12px] font-black uppercase tracking-wider flex items-center gap-0.5", isLight ? "text-stone-800" : "text-stone-300")}>
-            <TrendingUp className="w-2.5 h-2.5" />{isHi ? 'ढलान %' : 'Slope %'}
-          </span>
-          <span className={cn("text-base sm:text-lg font-black font-mono mt-0.5", isLight ? "text-amber-700" : "text-amber-400")}>{slopePercent}%</span>
-          <span className={cn("text-[11px] font-mono font-bold", isLight ? "text-stone-700" : "text-stone-300")}>1:{roofRatio}</span>
+      {/* ── UNIFIED 4-METRIC GRID: PITCH, ROLL, SLOPE %, MM/M ── */}
+      <div className="w-full grid grid-cols-2 gap-2 my-2">
+        {/* Box 1: PITCH (Vertical Y Axis) */}
+        <div className={cn(
+          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
+          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+        )}>
+          <div className="flex items-center justify-between">
+            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
+              <span className="w-2 h-2 rounded-full bg-teal-500 inline-block" />
+              {isHi ? 'पिच (Y-अक्ष)' : 'Pitch (Y)'}
+            </span>
+            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-teal-50 text-teal-800 border-teal-200" : "bg-teal-500/20 text-teal-300 border-teal-500/30")}>
+              {displayPitch >= 0 ? '▲ UP' : '▼ DN'}
+            </span>
+          </div>
+          <div className="my-1">
+            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", Math.abs(displayPitch) <= 0.2 ? (isLight ? "text-teal-700" : "text-teal-400") : (isLight ? "text-stone-900" : "text-stone-100"))}>
+              {formatAngleUnit(displayPitch, levelUnit)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
+            <span>{isHi ? 'ऊर्ध्वाधर' : 'Vertical'}</span>
+            <span>{Math.abs(displayPitch).toFixed(1)}°</span>
+          </div>
         </div>
-        <div className={cn("p-2 rounded-xl border flex flex-col items-center shadow-sm", isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10")}>
-          <span className={cn("text-[12px] font-black uppercase tracking-wider flex items-center gap-0.5", isLight ? "text-stone-800" : "text-stone-300")}>
-            <Ruler className="w-2.5 h-2.5" />{isHi ? 'पिच mm/m' : 'mm/m'}
-          </span>
-          <span className={cn("text-base sm:text-lg font-black font-mono mt-0.5", isLight ? "text-orange-700" : "text-orange-400")}>{mmPerMeter}</span>
-          <span className={cn("text-[11px] font-mono font-bold", isLight ? "text-stone-700" : "text-stone-300")}>{roofRatio}"/ft</span>
+
+        {/* Box 2: ROLL (Horizontal X Axis) */}
+        <div className={cn(
+          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
+          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+        )}>
+          <div className="flex items-center justify-between">
+            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
+              <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />
+              {isHi ? 'रोल (X-अक्ष)' : 'Roll (X)'}
+            </span>
+            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-sky-500/20 text-sky-300 border-sky-500/30")}>
+              {displayRoll >= 0 ? '► R' : '◄ L'}
+            </span>
+          </div>
+          <div className="my-1">
+            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", Math.abs(displayRoll) <= 0.2 ? (isLight ? "text-sky-700" : "text-sky-400") : (isLight ? "text-stone-900" : "text-stone-100"))}>
+              {formatAngleUnit(displayRoll, levelUnit)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
+            <span>{isHi ? 'क्षैतिज' : 'Horizontal'}</span>
+            <span>{Math.abs(displayRoll).toFixed(1)}°</span>
+          </div>
+        </div>
+
+        {/* Box 3: SLOPE % (Grade / Gradient) */}
+        <div className={cn(
+          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
+          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+        )}>
+          <div className="flex items-center justify-between">
+            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
+              <TrendingUp className="w-3 h-3 text-amber-500" />
+              {isHi ? 'ढलान (Slope)' : 'Slope Grade'}
+            </span>
+            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-amber-500/20 text-amber-300 border-amber-500/30")}>
+              GRADE
+            </span>
+          </div>
+          <div className="my-1">
+            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", isLight ? "text-amber-800" : "text-amber-400")}>
+              {slopePercent}%
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
+            <span>{isHi ? 'अनुपात' : 'Ratio'}</span>
+            <span>1:{roofRatio}</span>
+          </div>
+        </div>
+
+        {/* Box 4: PITCH MM/M & IN/FT */}
+        <div className={cn(
+          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
+          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+        )}>
+          <div className="flex items-center justify-between">
+            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
+              <Ruler className="w-3 h-3 text-orange-500" />
+              {isHi ? 'पिच (mm/m)' : 'Pitch (mm/m)'}
+            </span>
+            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-orange-50 text-orange-800 border-orange-200" : "bg-orange-500/20 text-orange-300 border-orange-500/30")}>
+              RATE
+            </span>
+          </div>
+          <div className="my-1">
+            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", isLight ? "text-orange-800" : "text-orange-400")}>
+              {mmPerMeter}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
+            <span>{isHi ? 'इंच/फुट' : 'Imperial'}</span>
+            <span>{roofRatio}"/ft</span>
+          </div>
         </div>
       </div>
 
-      {/* ── STABILITY SPARKLINE & MAX/MIN TRACKER ── */}
+      {/* ── UNIFIED STABILITY & SURFACE FLATNESS CARD ── */}
       <div className={cn(
-        "w-full rounded-2xl p-3 border my-1.5 shadow-sm",
+        "w-full rounded-2xl p-3 border my-1.5 shadow-sm space-y-2.5",
         isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
       )}>
-        <div className="flex items-center justify-between mb-2">
-          <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5", isLight ? "text-stone-900" : "text-stone-200")}>
-            <TrendingUp className="w-3 h-3" />
-            <span>{isHi ? 'अधिकतम / न्यूनतम झुकाव' : 'Max / Min Tilt Tracking'}</span>
-          </span>
+        {/* Row 1: Max/Min Tracking Header + Reset & Copy Actions */}
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-900" : "text-stone-200")}>
+              <TrendingUp className="w-3 h-3 text-amber-500" />
+              <span>{isHi ? 'झुकाव सीमा (Max/Min)' : 'Tilt Range'}</span>
+            </span>
+            <div className="flex items-baseline gap-1 font-mono">
+              <span className={cn("text-sm font-black", isLight ? "text-red-600" : "text-red-400")}>{maxTilt.toFixed(1)}°</span>
+              <span className="text-[10px] font-bold opacity-40">/</span>
+              <span className={cn("text-sm font-black", isLight ? "text-teal-700" : "text-emerald-400")}>{minTilt.toFixed(1)}°</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
             <button
               onClick={handleResetMaxMin}
               className={cn(
-                "text-[12px] sm:text-[12px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border transition-all active:scale-95 shadow-sm",
+                "text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border transition-all active:scale-95 shadow-sm",
                 isLight ? "bg-stone-100 border-stone-300 text-stone-900 hover:bg-stone-200" : "bg-white/10 border-white/15 text-stone-200 hover:text-white"
               )}
             >
@@ -886,7 +963,7 @@ export const AdvancedLevelView: React.FC<Props> = ({
             <button
               onClick={handleCopy}
               className={cn(
-                "text-[12px] sm:text-[12px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border transition-all active:scale-95 shadow-sm",
+                "text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border transition-all active:scale-95 shadow-sm",
                 copied ? (isLight ? "bg-teal-600 text-white border-teal-500" : "bg-emerald-500 text-white border-emerald-400") : (isLight ? "bg-stone-100 border-stone-300 text-stone-900 hover:bg-stone-200" : "bg-white/10 border-white/15 text-stone-200")
               )}
             >
@@ -896,15 +973,10 @@ export const AdvancedLevelView: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-baseline gap-1">
-            <span className={cn("text-base font-black font-mono", isLight ? "text-red-600" : "text-red-400")}>{maxTilt.toFixed(1)}°</span>
-            <span className={cn("text-xs font-black", isLight ? "text-stone-500" : "text-stone-300")}>/</span>
-            <span className={cn("text-base font-black font-mono", isLight ? "text-teal-700" : "text-emerald-400")}>{minTilt.toFixed(1)}°</span>
-          </div>
-
-          {/* Throttled 24-point stability sparkline bar chart */}
-          <div className="flex-1 flex items-end gap-[3px] h-7 ml-2">
+        {/* Row 2: Stability Sparkline */}
+        <div className="w-full flex items-center gap-2">
+          <span className="text-[10px] font-mono font-bold text-stone-400 uppercase tracking-wider shrink-0">{isHi ? 'स्थिरता' : 'Stability'}:</span>
+          <div className="flex-1 flex items-end gap-[2px] h-4">
             {history.map((v, i) => (
               <div
                 key={i}
@@ -912,30 +984,27 @@ export const AdvancedLevelView: React.FC<Props> = ({
                   "flex-1 rounded-sm transition-all duration-200",
                   v < 1 ? "bg-teal-400" : v < 3 ? "bg-amber-400" : "bg-red-400"
                 )}
-                style={{ height: `${Math.max(10, Math.min(100, v * 15))}%` }}
+                style={{ height: `${Math.max(15, Math.min(100, v * 15))}%` }}
               />
             ))}
           </div>
         </div>
-      </div>
 
-      {/* ── SURFACE FLATNESS SCORE BAR ── */}
-      <div className={cn(
-        "w-full rounded-2xl p-3 border my-1.5 shadow-sm",
-        isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
-      )}>
-        <div className="flex items-center justify-between mb-1.5">
-          <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5", isLight ? "text-stone-900" : "text-stone-200")}>
-            <Sliders className="w-3 h-3" />
-            {isHi ? 'सतह की सपाटता (Surface Flatness)' : 'Surface Flatness Score'}
-          </span>
-          <span className={cn("text-[11px] sm:text-xs font-black", flatnessColor)}>{flatnessLabel} ({flatnessScore}%)</span>
-        </div>
-        <div className={cn("w-full h-2 rounded-full overflow-hidden", isLight ? "bg-stone-200" : "bg-stone-800")}>
-          <div
-            className={cn("h-full rounded-full transition-all duration-300", flatnessScore >= 90 ? "bg-teal-500" : flatnessScore >= 70 ? "bg-teal-500" : flatnessScore >= 40 ? "bg-amber-400" : "bg-red-400")}
-            style={{ width: `${flatnessScore}%` }}
-          />
+        {/* Row 3: Surface Flatness Score in same card */}
+        <div className="pt-2 border-t border-stone-200/60 dark:border-white/5 flex flex-col gap-1">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className={cn("font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-800" : "text-stone-300")}>
+              <Sliders className="w-3 h-3 text-indigo-500" />
+              <span>{isHi ? 'सतह की सपाटता' : 'Surface Flatness'}</span>
+            </span>
+            <span className={cn("font-black font-mono", flatnessColor)}>{flatnessLabel} • {flatnessScore}%</span>
+          </div>
+          <div className={cn("w-full h-1.5 rounded-full overflow-hidden", isLight ? "bg-stone-200" : "bg-stone-800")}>
+            <div
+              className={cn("h-full rounded-full transition-all duration-300", flatnessScore >= 90 ? "bg-teal-500" : flatnessScore >= 70 ? "bg-teal-500" : flatnessScore >= 40 ? "bg-amber-400" : "bg-red-400")}
+              style={{ width: `${flatnessScore}%` }}
+            />
+          </div>
         </div>
       </div>
 

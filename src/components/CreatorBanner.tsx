@@ -38,8 +38,8 @@ export const CreatorBanner: React.FC<Props> = ({ className }) => {
     {
       badge: 'CREATOR',
       badgeBg: isLight 
-        ? 'bg-amber-100 text-amber-950 border-amber-400 font-black' 
-        : 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        ? 'bg-amber-600 text-white border-amber-700 font-black shadow-xs' 
+        : 'bg-amber-500 text-stone-950 border-amber-400 font-black shadow-xs',
       title: language === 'hi' ? 'आदिश जैन द्वारा निर्मित' : 'CREATED BY AADISH JAIN',
       subtitle: language === 'hi' 
         ? 'सटीक दिशा, स्पिरिट लेवल व वास्तु 6-इन-1 आध्यात्मिक संरेखण' 
@@ -61,8 +61,8 @@ export const CreatorBanner: React.FC<Props> = ({ className }) => {
     {
       badge: '6-IN-1 SUITE',
       badgeBg: isLight 
-        ? 'bg-purple-100 text-purple-900 border-purple-400 font-black' 
-        : 'bg-violet-500/20 text-violet-200 border-violet-500/40',
+        ? 'bg-purple-700 text-white border-purple-800 font-black shadow-xs' 
+        : 'bg-violet-600 text-white border-violet-500/50 font-black shadow-xs',
       title: language === 'hi' ? 'वास्तु • फेंगशुई • न्यूमरोलॉजी • ज्योतिष' : 'VASTU • FENG SHUI • NUMEROLOGY',
       subtitle: language === 'hi'
         ? '16 ज़ोन, 32 देवता पद, लो-शू ग्रिड, दिशा शूल व स्पिरिट लेवल'
