@@ -787,7 +787,7 @@ export const VastuOthersView: React.FC<Props> = ({
       {/* ========================================================================= */}
       {activeTab === 'vastu' && (
         <div className="w-full max-w-xl flex flex-col gap-3 my-2">
-          {/* ── CARD 1: LIVE 16-ZONE & 32-DEVTA PADA INTELLIGENCE ── */}
+          {/* ── CARD 1: LIVE 16-ZONE & 32-DEVTA PADA HERO & 4-DIMENSION METRICS ── */}
           <div className={cn(
             "w-full rounded-[26px] p-3.5 sm:p-4 border flex flex-col gap-3 transition-all duration-300 shadow-lg",
             palette.telemetryCardBg,
@@ -796,8 +796,8 @@ export const VastuOthersView: React.FC<Props> = ({
             {/* Top Micro-Bar: Location + GPS + Quick Actions (Torch, Copy, Declination) */}
             <div className="w-full flex items-center justify-between text-[11px] font-mono">
               <div className="flex items-center gap-1.5 min-w-0">
-                <MapPinned className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span className={cn("font-bold truncate text-[11.5px]", palette.isLight ? "text-stone-800" : "text-stone-200")}>
+                <MapPinned className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span className={cn("font-bold truncate text-[11.5px]", palette.isLight ? "text-[#5C3818]" : "text-stone-200")}>
                   {location?.city
                     ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
                     : (language === 'hi' ? 'स्थान' : 'Location')}
@@ -805,15 +805,18 @@ export const VastuOthersView: React.FC<Props> = ({
                 <span className={cn(
                   "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 border",
                   location?.accuracy != null && location.accuracy <= 25
-                    ? (palette.isLight ? "bg-emerald-50 text-emerald-800 border-emerald-300" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                    : (palette.isLight ? "bg-amber-50 text-amber-800 border-amber-300" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                    ? (palette.isLight ? "bg-emerald-100/90 text-emerald-950 border-emerald-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                    : (palette.isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/60" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
                 )}>
                   {location?.accuracy != null ? `±${Math.round(location.accuracy)}m` : 'GPS'}
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded border hidden sm:inline-block", palette.isLight ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-sky-500/15 text-sky-300 border-sky-500/30")}>
+                <span className={cn(
+                  "text-[10px] font-bold px-1.5 py-0.5 rounded-lg border hidden sm:inline-block",
+                  palette.isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/50" : "bg-sky-500/15 text-sky-300 border-sky-500/30"
+                )}>
                   Δ {declination > 0 ? `+${declination}°` : `${declination}°`}
                 </span>
                 <button
@@ -822,7 +825,7 @@ export const VastuOthersView: React.FC<Props> = ({
                     "w-7 h-7 rounded-xl border flex items-center justify-center transition-all active:scale-95 shadow-xs",
                     isTorchOn
                       ? "bg-amber-500 text-stone-950 border-amber-400"
-                      : (palette.isLight ? "bg-white border-stone-300 text-stone-700 hover:bg-stone-100" : "bg-white/10 border-white/15 text-stone-300 hover:text-white")
+                      : (palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/50 text-[#5C3818] hover:bg-[#F0E4D2]" : "bg-white/10 border-white/15 text-stone-300 hover:text-white")
                   )}
                   title={language === 'hi' ? 'टॉर्च' : 'Torch'}
                 >
@@ -832,7 +835,7 @@ export const VastuOthersView: React.FC<Props> = ({
                   onClick={onCopyCoordinates}
                   className={cn(
                     "w-7 h-7 rounded-xl border flex items-center justify-center transition-all active:scale-95 shadow-xs",
-                    palette.isLight ? "bg-white border-stone-300 text-stone-700 hover:bg-stone-100" : "bg-white/10 border-white/15 text-stone-300 hover:text-white"
+                    palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/50 text-[#5C3818] hover:bg-[#F0E4D2]" : "bg-white/10 border-white/15 text-stone-300 hover:text-white"
                   )}
                   title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Copy Coordinates'}
                 >
@@ -841,80 +844,104 @@ export const VastuOthersView: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* Hero Direction & 16-Zone Readout */}
-            <div className={cn(
-              "w-full p-3 rounded-2xl flex items-center justify-between shadow-sm gap-2 border transition-all",
-              palette.isLight ? "bg-white/95 border-stone-200/90 text-stone-900" : "bg-black/35 border-white/15 text-white"
-            )}>
+            {/* Hero Direction & 16-Zone Readout — Seamlessly integrated with theme */}
+            <div className="w-full flex items-center justify-between gap-2 pt-0.5 pb-1">
               <div className="flex flex-col text-left min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className={cn("text-xl sm:text-2xl font-black font-serif tracking-tight truncate", palette.headingText)}>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={cn("text-xl sm:text-2xl font-black font-serif tracking-tight truncate", palette.isLight ? "text-[#3E2718]" : "text-stone-100")}>
                     {displayDeg}° {language === 'hi' ? liveZone.nameHi : liveZone.nameEn}
                   </span>
-                  <span className={cn("text-[11px] font-mono font-black px-2 py-0.5 rounded-lg border", palette.pillBg, palette.pillBorder, palette.pillUnitText)}>
+                  <span className={cn(
+                    "text-[11px] font-mono font-black px-2 py-0.5 rounded-lg border",
+                    palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/60 text-[#7D5226]" : "bg-white/10 border-white/20 text-stone-200"
+                  )}>
                     {liveZone.code}
                   </span>
                 </div>
-                <div className={cn("text-[11.5px] font-semibold tracking-wide flex items-center gap-1.5 mt-0.5 flex-wrap", palette.isLight ? "text-stone-600" : "text-stone-300")}>
+                <div className={cn(
+                  "text-[11.5px] font-semibold tracking-wide flex items-center gap-1.5 mt-0.5 flex-wrap",
+                  palette.isLight ? "text-[#6B4423]" : "text-stone-300"
+                )}>
                   <span>{language === 'hi' ? liveZone.deityHi : liveZone.deity}</span>
                   <span className="opacity-40">•</span>
                   <span className="font-bold">{language === 'hi' ? liveZone.elementHi : liveZone.element}</span>
-                  <span className="text-[10px] font-mono opacity-60">({liveZone.startDeg}° - {liveZone.endDeg}°)</span>
+                  <span className="text-[10.5px] font-mono opacity-70">({liveZone.startDeg}° - {liveZone.endDeg}°)</span>
                 </div>
               </div>
               <div className="flex flex-col items-end shrink-0 gap-1">
                 <span className={cn(
                   "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-xs",
                   livePada.isAuspicious
-                    ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                    : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-400" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                    ? (palette.isLight ? "bg-emerald-100/90 text-emerald-950 border-emerald-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                    : (palette.isLight ? "bg-amber-100/90 text-amber-950 border-amber-400" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
                 )}>
                   {livePada.isAuspicious ? (language === 'hi' ? '⭐ शुभ क्षेत्र' : '⭐ AUSPICIOUS') : (language === 'hi' ? 'दिशा क्षेत्र' : 'DIRECTION')}
                 </span>
-                <span className="text-[10px] font-mono font-bold opacity-50">16 ZONES</span>
+                <span className={cn(
+                  "text-[10px] font-mono font-black px-2 py-0.5 rounded-md border",
+                  palette.isLight ? "bg-[#FAF3E8]/80 border-[#C9A67E]/40 text-[#8C6239]" : "border-white/10 text-stone-400"
+                )}>
+                  16 ZONES
+                </span>
               </div>
             </div>
 
-            {/* 4 Essential Vastu Dimensions in Balanced 4-Col Grid */}
+            {/* 4 Essential Vastu Dimensions in Balanced 4-Col Grid — Sandalwood Harmonized */}
             <div className="w-full grid grid-cols-4 gap-1.5 sm:gap-2">
               {/* Box 1: 32 Pada */}
               <div 
                 onClick={() => { triggerHaptic(); setSelectedPadaModal(livePada); }}
                 className={cn(
-                  "p-2 rounded-xl border flex flex-col justify-between cursor-pointer transition-all active:scale-95 shadow-xs",
-                  palette.isLight ? "bg-white border-stone-200 hover:border-amber-400" : "bg-black/25 border-white/10 hover:border-amber-400/50"
+                  "p-2.5 rounded-2xl border flex flex-col justify-between cursor-pointer transition-all active:scale-95 shadow-xs text-center",
+                  palette.isLight 
+                    ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 hover:border-amber-500 text-[#3E2718]" 
+                    : "bg-black/35 border-white/15 hover:border-amber-400/50 text-stone-100"
                 )}
                 title={language === 'hi' ? '32 पद विवरण देखें' : 'Inspect 32 Devta Pada'}
               >
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8C6239] dark:text-stone-400">
                   <span>{language === 'hi' ? '32 पद' : 'Pada'}</span>
-                  <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+                  <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                 </div>
-                <div className="my-0.5">
-                  <span className={cn("text-sm sm:text-base font-black font-mono tracking-tight", palette.headingText)}>
+                <div className="my-1">
+                  <span className={cn(
+                    "text-base sm:text-lg font-black font-mono tracking-tight",
+                    palette.isLight ? "text-[#3E2718]" : "text-amber-400"
+                  )}>
                     {livePada.code}
                   </span>
                 </div>
-                <span className={cn("text-[10px] font-bold truncate", palette.pillUnitText)}>
+                <span className={cn(
+                  "text-[10.5px] font-bold truncate",
+                  palette.isLight ? "text-[#6B4423]" : "text-stone-300"
+                )}>
                   {language === 'hi' ? livePada.nameHi : livePada.nameEn}
                 </span>
               </div>
 
               {/* Box 2: Tattva / Element */}
               <div className={cn(
-                "p-2 rounded-xl border flex flex-col justify-between shadow-xs",
-                palette.isLight ? "bg-white border-stone-200" : "bg-black/25 border-white/10"
+                "p-2.5 rounded-2xl border flex flex-col justify-between shadow-xs text-center",
+                palette.isLight 
+                  ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]" 
+                  : "bg-black/35 border-white/15 text-stone-100"
               )}>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#8C6239] dark:text-stone-400 text-left">
                   {language === 'hi' ? 'तत्व' : 'Element'}
                 </div>
-                <div className="my-0.5">
-                  <span className={cn("text-xs sm:text-sm font-black tracking-tight truncate", palette.headingText)}>
+                <div className="my-1">
+                  <span className={cn(
+                    "text-sm sm:text-base font-black tracking-tight truncate",
+                    palette.isLight ? "text-[#3E2718]" : "text-stone-100"
+                  )}>
                     {livePada.element === 'Jal' ? '💧 जल' : livePada.element === 'Agni' ? '🔥 अग्नि' : livePada.element === 'Vayu' ? '💨 वायु' : livePada.element === 'Prithvi' ? '🌍 पृथ्वी' : '🌌 आकाश'}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-stone-400 truncate">
-                  {livePada.element}
+                <span className={cn(
+                  "text-[10.5px] font-semibold truncate",
+                  palette.isLight ? "text-[#6B4423]" : "text-stone-300"
+                )}>
+                  {language === 'hi' ? `${liveZone.nameHi} तत्व` : livePada.element}
                 </span>
               </div>
 
@@ -922,99 +949,134 @@ export const VastuOthersView: React.FC<Props> = ({
               <div 
                 onClick={() => { triggerHaptic(); setSelectedPadaModal(livePada); }}
                 className={cn(
-                  "p-2 rounded-xl border flex flex-col justify-between cursor-pointer transition-all active:scale-95 shadow-xs",
-                  palette.isLight ? "bg-white border-stone-200 hover:border-amber-400" : "bg-black/25 border-white/10 hover:border-amber-400/50"
+                  "p-2.5 rounded-2xl border flex flex-col justify-between cursor-pointer transition-all active:scale-95 shadow-xs text-center",
+                  palette.isLight 
+                    ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 hover:border-amber-500 text-[#3E2718]" 
+                    : "bg-black/35 border-white/15 hover:border-amber-400/50 text-stone-100"
                 )}
                 title={language === 'hi' ? 'मुख्य द्वार वास्तु निर्णय' : 'Main Door Verdict'}
               >
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8C6239] dark:text-stone-400">
                   <span>{language === 'hi' ? 'द्वार' : 'Door'}</span>
-                  <span className="text-[11px]">🚪</span>
+                  <span className="text-[10px]">🚪</span>
                 </div>
-                <div className="my-0.5">
+                <div className="my-1">
                   <span className={cn(
-                    "text-[10px] sm:text-[11px] font-black uppercase px-1.5 py-0.5 rounded border inline-block",
+                    "text-[10.5px] font-black uppercase px-2 py-0.5 rounded-lg border inline-block shadow-2xs",
                     isBestEntrance
-                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                      ? (palette.isLight ? "bg-emerald-100 text-emerald-950 border-emerald-400 font-black" : "bg-emerald-500/25 text-emerald-300 border-emerald-500/40")
                       : isSevereEntrance
-                      ? (palette.isLight ? "bg-rose-100 text-rose-900 border-rose-400" : "bg-rose-500/20 text-rose-300 border-rose-500/40")
-                      : (palette.isLight ? "bg-stone-100 text-stone-700 border-stone-300" : "bg-white/10 text-stone-300 border-white/15")
+                      ? (palette.isLight ? "bg-rose-100 text-rose-950 border-rose-400 font-black" : "bg-rose-500/25 text-rose-300 border-rose-500/40")
+                      : (palette.isLight ? "bg-[#F0E4D2] text-[#5C3818] border-[#C9A67E]/60 font-black" : "bg-white/10 text-stone-300 border-white/15")
                   )}>
                     {isBestEntrance ? (language === 'hi' ? 'सर्वोत्तम' : 'Supreme') : isSevereEntrance ? (language === 'hi' ? 'वर्जित' : 'Avoid') : (language === 'hi' ? 'सामान्य' : 'Neutral')}
                   </span>
                 </div>
-                <span className="text-[10px] font-bold text-stone-400 truncate">
-                  {isBestEntrance ? (language === 'hi' ? '8 शुभ पद' : 'Top 8') : isSevereEntrance ? (language === 'hi' ? 'दोष उपाय' : 'Remedy') : (language === 'hi' ? 'मध्यम' : 'Normal')}
+                <span className={cn(
+                  "text-[10px] font-bold truncate",
+                  isBestEntrance
+                    ? (palette.isLight ? "text-emerald-800" : "text-emerald-400")
+                    : isSevereEntrance
+                    ? (palette.isLight ? "text-rose-800" : "text-rose-400")
+                    : (palette.isLight ? "text-[#6B4423]" : "text-stone-300")
+                )}>
+                  {isBestEntrance ? (language === 'hi' ? '8 शुभ पद' : 'Top 8') : isSevereEntrance ? (language === 'hi' ? 'दोष उपाय' : 'Remedy') : (language === 'hi' ? 'मध्यम फल' : 'Normal')}
                 </span>
               </div>
 
               {/* Box 4: Tilt / Score */}
               <div className={cn(
-                "p-2 rounded-xl border flex flex-col justify-between shadow-xs",
-                palette.isLight ? "bg-white border-stone-200" : "bg-black/25 border-white/10"
+                "p-2.5 rounded-2xl border flex flex-col justify-between shadow-xs text-center",
+                palette.isLight 
+                  ? "bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]" 
+                  : "bg-black/35 border-white/15 text-stone-100"
               )}>
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8C6239] dark:text-stone-400">
                   <span>{language === 'hi' ? 'झुकाव' : 'Tilt'}</span>
-                  <Gauge className="w-2.5 h-2.5 text-stone-400" />
+                  <Gauge className="w-2.5 h-2.5 text-[#8C6239] dark:text-stone-400" />
                 </div>
-                <div className="my-0.5">
-                  <span className={cn("text-sm sm:text-base font-black font-mono tracking-tight", totalTilt <= 2 ? (palette.isLight ? "text-teal-700" : "text-emerald-400") : "text-amber-500")}>
+                <div className="my-1">
+                  <span className={cn(
+                    "text-base sm:text-lg font-black font-mono tracking-tight",
+                    totalTilt <= 2 ? (palette.isLight ? "text-emerald-800" : "text-emerald-400") : "text-amber-600"
+                  )}>
                     {totalTilt.toFixed(1)}°
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-stone-400 truncate">
-                  {houseGridScore !== null ? `Score: ${houseGridScore}%` : (totalTilt <= 2 ? (language === 'hi' ? 'सपाट' : 'Level') : (language === 'hi' ? 'झुकाव' : 'Tilt'))}
+                <span className={cn(
+                  "text-[10.5px] font-bold truncate",
+                  palette.isLight ? "text-[#6B4423]" : "text-stone-300"
+                )}>
+                  {houseGridScore !== null ? `Score: ${houseGridScore}%` : (totalTilt <= 2 ? (language === 'hi' ? 'सपाट स्तर' : 'Level') : (language === 'hi' ? 'झुकाव युक्त' : 'Tilted'))}
                 </span>
               </div>
             </div>
+          </div>
 
-            {/* Actionable Vastu Result & Ideal vs Avoid Tags */}
-            <div className={cn(
-              "w-full rounded-2xl p-3 border flex flex-col gap-2 shadow-xs",
-              palette.isLight ? "bg-white/80 border-stone-200" : "bg-black/20 border-white/8"
+          {/* ── CARD 2: DEITY ENERGY & ARCHITECTURAL INSIGHTS ── */}
+          <div className={cn(
+            "w-full rounded-[26px] p-4 border flex flex-col gap-3 transition-all duration-300 shadow-lg",
+            palette.telemetryCardBg,
+            palette.telemetryCardBorder
+          )}>
+            {/* Header with deity energy title */}
+            <div className="flex items-center justify-between gap-2">
+              <span className={cn(
+                "text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-1.5",
+                palette.isLight ? "text-[#3E2718]" : "text-stone-100"
+              )}>
+                <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>{language === 'hi' ? `${livePada.nameHi} देवता ऊर्जा (${livePada.code})` : `${livePada.nameEn} Deity Energy (${livePada.code})`}</span>
+              </span>
+              <span className={cn(
+                "text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full border shrink-0",
+                livePada.isAuspicious
+                  ? (palette.isLight ? "bg-emerald-100 text-emerald-950 border-emerald-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30")
+                  : (palette.isLight ? "bg-amber-100 text-amber-950 border-amber-400" : "bg-amber-500/20 text-amber-300 border-amber-500/30")
+              )}>
+                {language === 'hi' ? (livePada.isAuspicious ? 'शुभ पद' : 'उपाय अनुशंसित') : (livePada.isAuspicious ? 'Auspicious' : 'Remedy Advised')}
+              </span>
+            </div>
+
+            <p className={cn(
+              "text-[12.5px] leading-relaxed font-semibold",
+              palette.isLight ? "text-[#5C3818]" : "text-stone-200"
             )}>
-              <div className="flex items-center justify-between gap-2">
-                <span className={cn("text-xs font-black uppercase tracking-wider flex items-center gap-1.5", palette.headingText)}>
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>{language === 'hi' ? `${livePada.nameHi} देवता ऊर्जा (${livePada.code})` : `${livePada.nameEn} Deity Energy (${livePada.code})`}</span>
+              ★ {language === 'hi' ? livePada.resultHi : livePada.resultEn}
+            </p>
+
+            {/* Two-Column Ideal vs Avoid Visual Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {/* Ideal For */}
+              <div className={cn(
+                "p-3 rounded-2xl border flex flex-col gap-1 shadow-2xs",
+                palette.isLight
+                  ? "bg-emerald-500/10 border-emerald-400/60 text-[#143d2b]"
+                  : "bg-emerald-950/30 border-emerald-500/30 text-emerald-200"
+              )}>
+                <span className="text-[10.5px] font-black uppercase tracking-wider flex items-center gap-1.5 text-emerald-800 dark:text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                  <span>{language === 'hi' ? 'आदर्श उपयोग (IDEAL)' : 'Ideal For'}</span>
                 </span>
-                <span className={cn(
-                  "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0",
-                  livePada.isAuspicious
-                    ? (palette.isLight ? "bg-emerald-50 text-emerald-800 border-emerald-300" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30")
-                    : (palette.isLight ? "bg-amber-50 text-amber-800 border-amber-300" : "bg-amber-500/20 text-amber-300 border-amber-500/30")
-                )}>
-                  {language === 'hi' ? (livePada.isAuspicious ? 'शुभ पद' : 'उपाय अनुशंसित') : (livePada.isAuspicious ? 'Auspicious' : 'Remedy Advised')}
+                <span className="text-[11.5px] font-bold leading-snug">
+                  {language === 'hi' ? (livePada.usageHi || liveHeadingAdvice.idealFor) : (livePada.usageEn || liveHeadingAdvice.idealFor)}
                 </span>
               </div>
 
-              <p className={cn("text-[12px] leading-relaxed font-medium", palette.isLight ? "text-stone-800" : "text-stone-200")}>
-                {language === 'hi' ? livePada.resultHi : livePada.resultEn}
-              </p>
-
-              {/* Two-Column Ideal vs Avoid Visual Pills */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5 border-t border-stone-200/60 dark:border-white/5">
-                {/* Ideal For */}
-                <div className={cn("p-2 rounded-xl border flex flex-col gap-0.5", palette.isLight ? "bg-emerald-50/80 border-emerald-200 text-emerald-950" : "bg-emerald-950/30 border-emerald-500/20 text-emerald-200")}>
-                  <span className="text-[10px] font-black uppercase tracking-wider flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{language === 'hi' ? 'आदर्श उपयोग (Ideal)' : 'Ideal For'}</span>
-                  </span>
-                  <span className="text-[11px] font-semibold leading-tight">
-                    {language === 'hi' ? (livePada.usageHi || liveHeadingAdvice.idealFor) : (livePada.usageEn || liveHeadingAdvice.idealFor)}
-                  </span>
-                </div>
-
-                {/* Avoid For */}
-                <div className={cn("p-2 rounded-xl border flex flex-col gap-0.5", palette.isLight ? "bg-rose-50/80 border-rose-200 text-rose-950" : "bg-rose-950/30 border-rose-500/20 text-rose-200")}>
-                  <span className="text-[10px] font-black uppercase tracking-wider flex items-center gap-1 text-rose-700 dark:text-rose-400">
-                    <AlertCircle className="w-3 h-3" />
-                    <span>{language === 'hi' ? 'वर्जित उपयोग (Avoid)' : 'Avoid'}</span>
-                  </span>
-                  <span className="text-[11px] font-semibold leading-tight">
-                    {liveHeadingAdvice.avoidFor}
-                  </span>
-                </div>
+              {/* Avoid For */}
+              <div className={cn(
+                "p-3 rounded-2xl border flex flex-col gap-1 shadow-2xs",
+                palette.isLight
+                  ? "bg-rose-500/10 border-rose-400/60 text-[#4a1818]"
+                  : "bg-rose-950/30 border-rose-500/30 text-rose-200"
+              )}>
+                <span className="text-[10.5px] font-black uppercase tracking-wider flex items-center gap-1.5 text-rose-800 dark:text-rose-400">
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-700 dark:text-rose-400" />
+                  <span>{language === 'hi' ? 'वर्जित उपयोग (AVOID)' : 'Avoid'}</span>
+                </span>
+                <span className="text-[11.5px] font-bold leading-snug">
+                  {liveHeadingAdvice.avoidFor}
+                </span>
               </div>
             </div>
 
@@ -1022,32 +1084,32 @@ export const VastuOthersView: React.FC<Props> = ({
             <div
               onClick={() => { triggerHaptic(); setSelectedPadaModal(livePada); }}
               className={cn(
-                "p-2.5 rounded-2xl border cursor-pointer transition-all active:scale-[0.99] flex items-start gap-2.5 shadow-xs",
+                "p-3 rounded-2xl border cursor-pointer transition-all active:scale-[0.99] flex items-start gap-2.5 shadow-2xs mt-1",
                 isBestEntrance
-                  ? (palette.isLight ? "bg-emerald-50/90 border-emerald-300 text-emerald-950" : "bg-emerald-950/40 border-emerald-500/30 text-emerald-200")
+                  ? (palette.isLight ? "bg-emerald-500/12 border-emerald-400/70 text-[#143d2b]" : "bg-emerald-950/40 border-emerald-500/30 text-emerald-200")
                   : isSevereEntrance
-                  ? (palette.isLight ? "bg-rose-50/90 border-rose-300 text-rose-950" : "bg-rose-950/40 border-rose-500/30 text-rose-200")
-                  : (palette.isLight ? "bg-white/80 border-stone-200/90 text-stone-800" : "bg-black/25 border-white/10 text-stone-200")
+                  ? (palette.isLight ? "bg-rose-500/12 border-rose-400/70 text-[#4a1818]" : "bg-rose-950/40 border-rose-500/30 text-rose-200")
+                  : (palette.isLight ? "bg-[#FAF3E8]/90 border-[#C9A67E]/60 text-[#3E2718]" : "bg-black/25 border-white/10 text-stone-200")
               )}
             >
               <span className="text-xl shrink-0 mt-0.5">🚪</span>
-              <div className="flex flex-col gap-0.5 text-[11.5px] leading-snug min-w-0">
+              <div className="flex flex-col gap-1 text-[11.5px] leading-snug min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                  <span className="font-black">
+                  <span className={cn("font-black text-xs", palette.isLight ? "text-[#3E2718]" : "text-stone-100")}>
                     {language === 'hi' ? `मुख्य द्वार निर्णय: ${livePada.code} (${livePada.nameHi})` : `Door Verdict: ${livePada.code} (${livePada.nameEn})`}
                   </span>
                   <span className={cn(
-                    "px-2 py-0.5 rounded-full text-[10px] font-black uppercase border shrink-0",
+                    "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border shrink-0",
                     isBestEntrance
-                      ? "bg-emerald-500 text-white border-emerald-600 shadow-xs"
+                      ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
                       : isSevereEntrance
-                      ? "bg-rose-500 text-white border-rose-600 shadow-xs"
-                      : (palette.isLight ? "bg-stone-200 text-stone-800 border-stone-300" : "bg-stone-700 text-stone-200 border-stone-600")
+                      ? "bg-rose-600 text-white border-rose-700 shadow-xs"
+                      : (palette.isLight ? "bg-[#F0E4D2] text-[#5C3818] border-[#C9A67E]/70" : "bg-stone-700 text-stone-200 border-stone-600")
                   )}>
                     {isBestEntrance ? (language === 'hi' ? '✓ सर्वोत्तम शुभ द्वार' : '✓ SUPREME DOOR') : isSevereEntrance ? (language === 'hi' ? '⚠ वर्जित (दोष उपाय)' : '⚠ REMEDY REQUIRED') : (language === 'hi' ? 'सामान्य द्वार' : 'MODERATE DOOR')}
                   </span>
                 </div>
-                <p className="opacity-90 text-[11px] mt-0.5">
+                <p className={cn("text-[11.5px] leading-relaxed", palette.isLight ? "text-[#6B4423]" : "text-stone-300")}>
                   {isBestEntrance
                     ? (language === 'hi'
                         ? `32-पद वास्तु के अनुसार ${livePada.code} (${livePada.nameHi}) मुख्य द्वार के लिए 8 सर्वश्रेष्ठ शुभ पदों (N3, N4, E3, E4, S4, W3, W4, W5) में से एक है।`
@@ -1093,7 +1155,7 @@ export const VastuOthersView: React.FC<Props> = ({
                 ) : (
                   <span className={cn(
                     "px-2.5 py-1 rounded-full text-[12px] font-black uppercase tracking-wider border",
-                    palette.isLight ? "bg-white/60 border-stone-300 text-stone-700" : "bg-black/40 border-white/10 text-stone-300"
+                    palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/50 text-[#7D5226]" : "bg-black/40 border-white/10 text-stone-300"
                   )}>
                     {language === 'hi' ? `दिशा क्षेत्र: ${liveZone.code}` : `ZONE: ${liveZone.code}`}
                   </span>
@@ -1113,7 +1175,7 @@ export const VastuOthersView: React.FC<Props> = ({
 
             {/* Quick Activity Selector Chips */}
             <div className="w-full flex flex-col gap-1.5">
-              <div className={cn("flex items-center justify-between text-[11px] font-black uppercase tracking-widest", palette.isLight ? "text-stone-500" : "text-stone-300")}>
+              <div className={cn("flex items-center justify-between text-[11px] font-black uppercase tracking-widest", palette.isLight ? "text-[#8C6239]" : "text-stone-300")}>
                 <span>{language === 'hi' ? 'उद्देश्य अनुसार दिशा जांचें' : 'Check Alignment For:'}</span>
                 <span className={cn("font-bold", palette.headingText)}>{activityDirections.title}</span>
               </div>
@@ -1132,7 +1194,7 @@ export const VastuOthersView: React.FC<Props> = ({
                         isSelected
                           ? `${palette.pillBg} ${palette.pillBorder} ${palette.headingText} font-extrabold shadow-md scale-[1.02]`
                           : (palette.isLight
-                              ? "bg-white/70 border-stone-300 text-stone-700 hover:bg-white"
+                              ? "bg-[#FAF3E8]/90 border-[#C9A67E]/50 text-[#5C3818] hover:bg-[#F0E4D2]"
                               : "bg-black/35 border-white/10 text-stone-300 hover:bg-black/50")
                       )}
                     >
@@ -1151,7 +1213,7 @@ export const VastuOthersView: React.FC<Props> = ({
                 ? (palette.isLight
                     ? "border-emerald-300 bg-emerald-100/70 text-emerald-950 shadow-[0_0_20px_rgba(16,185,129,0.25)]"
                     : "border-emerald-500/40 bg-emerald-950/60 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.35)]")
-                : (palette.isLight ? "border-stone-300/80 bg-white/70 text-stone-900" : "border-white/10 bg-black/30 text-stone-200")
+                : (palette.isLight ? "border-[#C9A67E]/50 bg-[#FAF3E8]/85 text-[#3E2718]" : "border-white/10 bg-black/30 text-stone-200")
             )}>
               <div className="flex items-center justify-between font-bold">
                 <span className="flex items-center gap-1.5">
@@ -1411,10 +1473,10 @@ export const VastuOthersView: React.FC<Props> = ({
               <span>{language === 'hi' ? 'किबला दिशा (मक्का अल-मुकर्रमा)' : 'Qibla Direction (Makkah Al-Mukarramah)'}</span>
             </span>
 
-            <div className={cn("p-3 rounded-2xl border flex flex-col items-center gap-1", palette.isLight ? "bg-white border-stone-200" : "bg-black/40 border-white/10")}>
-              <span className={cn("text-[12px] uppercase font-bold", palette.isLight ? "text-stone-500" : "text-stone-300")}>{language === 'hi' ? 'आपके GPS से काबा बेयरिंग:' : 'Kaaba Bearing from Your GPS:'}</span>
-              <span className={cn("text-3xl font-black font-mono", palette.isLight ? "text-teal-700" : "text-emerald-400")}>{qiblaData ? `${qiblaData.qiblaBearing}°` : '—'}</span>
-              <span className={cn("text-[12px] font-bold", palette.isLight ? "text-stone-500" : "text-stone-300")}>
+            <div className={cn("p-3 rounded-2xl border flex flex-col items-center gap-1", palette.isLight ? "bg-white/80 border-emerald-900/20" : "bg-black/40 border-white/10")}>
+              <span className={cn("text-[12px] uppercase font-bold", palette.isLight ? "text-emerald-900/70" : "text-stone-300")}>{language === 'hi' ? 'आपके GPS से काबा बेयरिंग:' : 'Kaaba Bearing from Your GPS:'}</span>
+              <span className={cn("text-3xl font-black font-mono", palette.isLight ? "text-emerald-800" : "text-emerald-400")}>{qiblaData ? `${qiblaData.qiblaBearing}°` : '—'}</span>
+              <span className={cn("text-[12px] font-bold", palette.isLight ? "text-emerald-900/70" : "text-stone-300")}>
                 {qiblaData ? (language === 'hi' ? `दूरी: ${qiblaData.distanceKm} किमी` : `Distance: ${qiblaData.distanceKm} km`) : (language === 'hi' ? 'स्थान उपलब्ध नहीं' : 'Location unavailable')}
               </span>
             </div>
@@ -1422,8 +1484,8 @@ export const VastuOthersView: React.FC<Props> = ({
             <div className={cn(
               "p-3 rounded-2xl border flex items-center justify-center gap-2 font-black transition-all",
               qiblaData?.isFacingQibla
-                ? (palette.isLight ? "bg-teal-100 text-teal-800 border-teal-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/60 shadow-[0_0_15px_rgba(16,185,129,0.5)]")
-                : (palette.isLight ? "bg-white text-stone-700 border-stone-300" : "bg-stone-900 text-stone-300 border-white/10")
+                ? (palette.isLight ? "bg-emerald-200/80 text-emerald-950 border-emerald-500" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/60 shadow-[0_0_15px_rgba(16,185,129,0.5)]")
+                : (palette.isLight ? "bg-white/80 text-emerald-950 border-emerald-900/20" : "bg-stone-900 text-stone-300 border-white/10")
             )}>
               <Navigation className="w-4 h-4" />
               <span>{qiblaData ? (qiblaData.isFacingQibla ? (language === 'hi' ? 'काबा की ओर संरेखित ✓' : 'ALIGNED WITH KAABA ✓') : (language === 'hi' ? `किबला की ओर मुड़ने के लिए ${qiblaData.qiblaBearing}° घुमाएं` : `Rotate to ${qiblaData.qiblaBearing}° to face Qibla`)) : (language === 'hi' ? 'स्थान उपलब्ध नहीं' : 'Location unavailable')}</span>
