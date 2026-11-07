@@ -828,104 +828,136 @@ export const AdvancedLevelView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ── UNIFIED 4-METRIC GRID: PITCH, ROLL, SLOPE %, MM/M ── */}
-      <div className="w-full grid grid-cols-2 gap-2 my-2">
-        {/* Box 1: PITCH (Vertical Y Axis) */}
+      {/* ── UNIFIED 4-METRIC ROW: PITCH, ROLL, SLOPE %, MM/M (ALL IN ONE ROW) ── */}
+      <div className="w-full grid grid-cols-4 gap-1 sm:gap-1.5 my-2">
+        {/* Metric 1: Pitch (Y) */}
         <div className={cn(
-          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
-          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+          "p-2 rounded-2xl border flex flex-col justify-between shadow-xs transition-all relative overflow-hidden",
+          palette.pillBg,
+          palette.pillBorder
         )}>
-          <div className="flex items-center justify-between">
-            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
-              <span className="w-2 h-2 rounded-full bg-teal-500 inline-block" />
-              {isHi ? 'पिच (Y-अक्ष)' : 'Pitch (Y)'}
+          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+            <span className={cn("truncate flex items-center gap-1", palette.pillLabelText)}>
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0" />
+              {isHi ? 'पिच' : 'Pitch'}
             </span>
-            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-teal-50 text-teal-800 border-teal-200" : "bg-teal-500/20 text-teal-300 border-teal-500/30")}>
+            <span className={cn(
+              "text-[9px] font-mono font-bold px-1 py-0.2 rounded border shrink-0",
+              Math.abs(displayPitch) <= 0.2
+                ? (isLight ? "bg-teal-100 text-teal-800 border-teal-300" : "bg-teal-500/20 text-teal-300 border-teal-500/40")
+                : (displayPitch >= 0
+                    ? (isLight ? "bg-teal-50 text-teal-700 border-teal-200" : "bg-teal-500/15 text-teal-300 border-teal-500/30")
+                    : (isLight ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-amber-500/15 text-amber-300 border-amber-500/30"))
+            )}>
               {displayPitch >= 0 ? '▲ UP' : '▼ DN'}
             </span>
           </div>
-          <div className="my-1">
-            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", Math.abs(displayPitch) <= 0.2 ? (isLight ? "text-teal-700" : "text-teal-400") : (isLight ? "text-stone-900" : "text-stone-100"))}>
+          <div className="my-0.5">
+            <span className={cn(
+              "text-sm sm:text-base font-black font-mono tracking-tight",
+              Math.abs(displayPitch) <= 0.2 
+                ? (isLight ? "text-teal-700 font-extrabold" : "text-teal-400 font-extrabold") 
+                : palette.pillValueText
+            )}>
               {formatAngleUnit(displayPitch, levelUnit)}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
-            <span>{isHi ? 'ऊर्ध्वाधर' : 'Vertical'}</span>
+          <div className={cn("flex items-center justify-between text-[9.5px] font-mono font-medium truncate", palette.pillUnitText)}>
+            <span>Y-अक्ष</span>
             <span>{Math.abs(displayPitch).toFixed(1)}°</span>
           </div>
         </div>
 
-        {/* Box 2: ROLL (Horizontal X Axis) */}
+        {/* Metric 2: Roll (X) */}
         <div className={cn(
-          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
-          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+          "p-2 rounded-2xl border flex flex-col justify-between shadow-xs transition-all relative overflow-hidden",
+          palette.pillBg,
+          palette.pillBorder
         )}>
-          <div className="flex items-center justify-between">
-            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
-              <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />
-              {isHi ? 'रोल (X-अक्ष)' : 'Roll (X)'}
+          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+            <span className={cn("truncate flex items-center gap-1", palette.pillLabelText)}>
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+              {isHi ? 'रोल' : 'Roll'}
             </span>
-            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-sky-500/20 text-sky-300 border-sky-500/30")}>
+            <span className={cn(
+              "text-[9px] font-mono font-bold px-1 py-0.2 rounded border shrink-0",
+              Math.abs(displayRoll) <= 0.2
+                ? (isLight ? "bg-sky-100 text-sky-800 border-sky-300" : "bg-sky-500/20 text-sky-300 border-sky-500/40")
+                : (displayRoll >= 0
+                    ? (isLight ? "bg-sky-50 text-sky-700 border-sky-200" : "bg-sky-500/15 text-sky-300 border-sky-500/30")
+                    : (isLight ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-amber-500/15 text-amber-300 border-amber-500/30"))
+            )}>
               {displayRoll >= 0 ? '► R' : '◄ L'}
             </span>
           </div>
-          <div className="my-1">
-            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", Math.abs(displayRoll) <= 0.2 ? (isLight ? "text-sky-700" : "text-sky-400") : (isLight ? "text-stone-900" : "text-stone-100"))}>
+          <div className="my-0.5">
+            <span className={cn(
+              "text-sm sm:text-base font-black font-mono tracking-tight",
+              Math.abs(displayRoll) <= 0.2 
+                ? (isLight ? "text-sky-700 font-extrabold" : "text-sky-400 font-extrabold") 
+                : palette.pillValueText
+            )}>
               {formatAngleUnit(displayRoll, levelUnit)}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
-            <span>{isHi ? 'क्षैतिज' : 'Horizontal'}</span>
+          <div className={cn("flex items-center justify-between text-[9.5px] font-mono font-medium truncate", palette.pillUnitText)}>
+            <span>X-अक्ष</span>
             <span>{Math.abs(displayRoll).toFixed(1)}°</span>
           </div>
         </div>
 
-        {/* Box 3: SLOPE % (Grade / Gradient) */}
+        {/* Metric 3: Slope % */}
         <div className={cn(
-          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
-          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+          "p-2 rounded-2xl border flex flex-col justify-between shadow-xs transition-all relative overflow-hidden",
+          palette.pillBg,
+          palette.pillBorder
         )}>
-          <div className="flex items-center justify-between">
-            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
-              <TrendingUp className="w-3 h-3 text-amber-500" />
-              {isHi ? 'ढलान (Slope)' : 'Slope Grade'}
+          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+            <span className={cn("truncate flex items-center gap-1", palette.pillLabelText)}>
+              <TrendingUp className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+              {isHi ? 'ढलान' : 'Slope'}
             </span>
-            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-amber-500/20 text-amber-300 border-amber-500/30")}>
-              GRADE
+            <span className={cn(
+              "text-[9px] font-mono font-bold px-1 py-0.2 rounded border shrink-0",
+              isLight ? "bg-amber-50 text-amber-800 border-amber-300" : "bg-amber-500/20 text-amber-300 border-amber-500/30"
+            )}>
+              %
             </span>
           </div>
-          <div className="my-1">
-            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", isLight ? "text-amber-800" : "text-amber-400")}>
+          <div className="my-0.5">
+            <span className={cn("text-sm sm:text-base font-black font-mono tracking-tight", palette.pillValueText)}>
               {slopePercent}%
             </span>
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
-            <span>{isHi ? 'अनुपात' : 'Ratio'}</span>
+          <div className={cn("flex items-center justify-between text-[9.5px] font-mono font-medium truncate", palette.pillUnitText)}>
             <span>1:{roofRatio}</span>
           </div>
         </div>
 
-        {/* Box 4: PITCH MM/M & IN/FT */}
+        {/* Metric 4: Pitch Rate (mm/m) */}
         <div className={cn(
-          "p-2.5 rounded-2xl border flex flex-col justify-between shadow-sm transition-all relative overflow-hidden",
-          isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+          "p-2 rounded-2xl border flex flex-col justify-between shadow-xs transition-all relative overflow-hidden",
+          palette.pillBg,
+          palette.pillBorder
         )}>
-          <div className="flex items-center justify-between">
-            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-600" : "text-stone-400")}>
-              <Ruler className="w-3 h-3 text-orange-500" />
-              {isHi ? 'पिच (mm/m)' : 'Pitch (mm/m)'}
+          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+            <span className={cn("truncate flex items-center gap-1", palette.pillLabelText)}>
+              <Ruler className="w-2.5 h-2.5 text-orange-500 shrink-0" />
+              mm/m
             </span>
-            <span className={cn("text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border", isLight ? "bg-orange-50 text-orange-800 border-orange-200" : "bg-orange-500/20 text-orange-300 border-orange-500/30")}>
+            <span className={cn(
+              "text-[9px] font-mono font-bold px-1 py-0.2 rounded border shrink-0",
+              isLight ? "bg-orange-50 text-orange-800 border-orange-300" : "bg-orange-500/20 text-orange-300 border-orange-500/30"
+            )}>
               RATE
             </span>
           </div>
-          <div className="my-1">
-            <span className={cn("text-xl sm:text-2xl font-black font-mono tracking-tight", isLight ? "text-orange-800" : "text-orange-400")}>
+          <div className="my-0.5">
+            <span className={cn("text-sm sm:text-base font-black font-mono tracking-tight", palette.pillValueText)}>
               {mmPerMeter}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400 font-medium">
-            <span>{isHi ? 'इंच/फुट' : 'Imperial'}</span>
+          <div className={cn("flex items-center justify-between text-[9.5px] font-mono font-medium truncate", palette.pillUnitText)}>
             <span>{roofRatio}"/ft</span>
           </div>
         </div>
@@ -934,12 +966,13 @@ export const AdvancedLevelView: React.FC<Props> = ({
       {/* ── UNIFIED STABILITY & SURFACE FLATNESS CARD ── */}
       <div className={cn(
         "w-full rounded-2xl p-3 border my-1.5 shadow-sm space-y-2.5",
-        isLight ? "bg-white border-stone-200" : "bg-stone-900/80 border-white/10"
+        palette.pillBg,
+        palette.pillBorder
       )}>
         {/* Row 1: Max/Min Tracking Header + Reset & Copy Actions */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-900" : "text-stone-200")}>
+            <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1", palette.headingText)}>
               <TrendingUp className="w-3 h-3 text-amber-500" />
               <span>{isHi ? 'झुकाव सीमा (Max/Min)' : 'Tilt Range'}</span>
             </span>
@@ -953,8 +986,8 @@ export const AdvancedLevelView: React.FC<Props> = ({
             <button
               onClick={handleResetMaxMin}
               className={cn(
-                "text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border transition-all active:scale-95 shadow-sm",
-                isLight ? "bg-stone-100 border-stone-300 text-stone-900 hover:bg-stone-200" : "bg-white/10 border-white/15 text-stone-200 hover:text-white"
+                "text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border transition-all active:scale-95 shadow-xs",
+                palette.pillBg, palette.pillBorder, palette.pillText, palette.actionBtnHover
               )}
             >
               <RefreshCw className="w-2.5 h-2.5 inline mr-1" />
@@ -963,8 +996,10 @@ export const AdvancedLevelView: React.FC<Props> = ({
             <button
               onClick={handleCopy}
               className={cn(
-                "text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border transition-all active:scale-95 shadow-sm",
-                copied ? (isLight ? "bg-teal-600 text-white border-teal-500" : "bg-emerald-500 text-white border-emerald-400") : (isLight ? "bg-stone-100 border-stone-300 text-stone-900 hover:bg-stone-200" : "bg-white/10 border-white/15 text-stone-200")
+                "text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border transition-all active:scale-95 shadow-xs",
+                copied
+                  ? (isLight ? "bg-teal-600 text-white border-teal-500" : "bg-emerald-500 text-white border-emerald-400")
+                  : cn(palette.pillBg, palette.pillBorder, palette.pillText, palette.actionBtnHover)
               )}
             >
               {copied ? <Check className="w-2.5 h-2.5 inline mr-1" /> : <Copy className="w-2.5 h-2.5 inline mr-1" />}
@@ -975,7 +1010,7 @@ export const AdvancedLevelView: React.FC<Props> = ({
 
         {/* Row 2: Stability Sparkline */}
         <div className="w-full flex items-center gap-2">
-          <span className="text-[10px] font-mono font-bold text-stone-400 uppercase tracking-wider shrink-0">{isHi ? 'स्थिरता' : 'Stability'}:</span>
+          <span className={cn("text-[10px] font-mono font-bold uppercase tracking-wider shrink-0", palette.pillLabelText)}>{isHi ? 'स्थिरता' : 'Stability'}:</span>
           <div className="flex-1 flex items-end gap-[2px] h-4">
             {history.map((v, i) => (
               <div
@@ -991,15 +1026,15 @@ export const AdvancedLevelView: React.FC<Props> = ({
         </div>
 
         {/* Row 3: Surface Flatness Score in same card */}
-        <div className="pt-2 border-t border-stone-200/60 dark:border-white/5 flex flex-col gap-1">
+        <div className={cn("pt-2 border-t flex flex-col gap-1", palette.pillBorder)}>
           <div className="flex items-center justify-between text-[11px]">
-            <span className={cn("font-black uppercase tracking-wider flex items-center gap-1", isLight ? "text-stone-800" : "text-stone-300")}>
+            <span className={cn("font-black uppercase tracking-wider flex items-center gap-1", palette.headingText)}>
               <Sliders className="w-3 h-3 text-indigo-500" />
               <span>{isHi ? 'सतह की सपाटता' : 'Surface Flatness'}</span>
             </span>
             <span className={cn("font-black font-mono", flatnessColor)}>{flatnessLabel} • {flatnessScore}%</span>
           </div>
-          <div className={cn("w-full h-1.5 rounded-full overflow-hidden", isLight ? "bg-stone-200" : "bg-stone-800")}>
+          <div className={cn("w-full h-1.5 rounded-full overflow-hidden", isLight ? "bg-stone-300/40" : "bg-stone-800")}>
             <div
               className={cn("h-full rounded-full transition-all duration-300", flatnessScore >= 90 ? "bg-teal-500" : flatnessScore >= 70 ? "bg-teal-500" : flatnessScore >= 40 ? "bg-amber-400" : "bg-red-400")}
               style={{ width: `${flatnessScore}%` }}
