@@ -433,6 +433,12 @@ export const VastuOthersView: React.FC<Props> = ({
   const livePada = useMemo(() => get32Pada(currentHeading), [currentHeading]);
   const analyzerPada = useMemo(() => get32Pada(analyzerDegrees), [analyzerDegrees]);
 
+  // Authentic 32-Pada Main Entrance (Mukhya Dwar) Classification
+  const SUPREME_ENTRANCE_PADAS = useMemo(() => ['N3', 'N4', 'E3', 'E4', 'S4', 'W3', 'W4', 'W5'], []);
+  const SEVERE_ENTRANCE_PADAS = useMemo(() => ['S5', 'S6', 'S7', 'S8', 'W1', 'W2', 'E1', 'E8', 'N1', 'N8'], []);
+  const isBestEntrance = useMemo(() => SUPREME_ENTRANCE_PADAS.includes(livePada.code), [livePada.code, SUPREME_ENTRANCE_PADAS]);
+  const isSevereEntrance = useMemo(() => SEVERE_ENTRANCE_PADAS.includes(livePada.code), [livePada.code, SEVERE_ENTRANCE_PADAS]);
+
   // Choghadiya Data
   const choghadiya = useMemo(() => getChoghadiyaData(new Date()), []);
 
@@ -776,239 +782,287 @@ export const VastuOthersView: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Vastu Quick Dashboard Card — shown only for Vastu tab */}
+      {/* ========================================================================= */}
+      {/* 3. TAB CONTENT: 1. VASTU (LIVE DIRECTION, INTELLIGENCE, AUDIT & REMEDIES) */}
+      {/* ========================================================================= */}
       {activeTab === 'vastu' && (
-      <div className={cn(
-        "w-full max-w-xl rounded-[28px] p-4 border flex flex-col gap-3 my-2 transition-all duration-300",
-        palette.telemetryCardBg,
-        palette.telemetryCardBorder
-      )}>
-        {/* Top Badges & Actions */}
-        <div className="w-full flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className={cn(
-              "text-[12px] font-black uppercase tracking-wider",
-              location?.accuracy != null
-                ? location.accuracy <= 15
-                  ? (palette.isLight ? "text-teal-700" : "text-emerald-400")
-                  : location.accuracy <= 50
-                  ? (palette.isLight ? "text-amber-700" : "text-amber-400")
-                  : "text-red-400"
-                : (palette.isLight ? "text-teal-700" : "text-emerald-400")
-            )}>
-              {location?.accuracy != null
-                ? `${location.accuracy <= 15 ? 'HIGH' : location.accuracy <= 50 ? 'MED' : 'LOW'} ACC ±${Math.round(location.accuracy)}m`
-                : 'HIGH ACC'}
-            </span>
-            <span className={cn("text-[12px] font-black uppercase tracking-wider", palette.isLight ? "text-sky-700" : "text-sky-400")}>
-              Δ {declination > 0 ? `+${declination}°` : `${declination}°`}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button onClick={() => { setShowARScanner(true); triggerHaptic(); }} className={cn(
-              "w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-all shadow-sm",
-              palette.isLight ? "bg-amber-100 border-amber-400 text-amber-800" : "bg-amber-500/20 border-amber-500/40 text-amber-300"
-            )} title={language === 'hi' ? 'लाइव AR वास्तु स्कैनर' : 'Open AR Vastu Scanner'}>
-              <Camera className={cn("w-4 h-4", palette.isLight ? "text-amber-700" : "text-amber-400")} />
-            </button>
-            <button onClick={onToggleTorch} className={cn("w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-all shadow-sm", isTorchOn ? "bg-emerald-500 text-stone-950 border-emerald-400" : (palette.isLight ? "bg-teal-100 text-teal-800 border-teal-400" : "bg-emerald-950/60 text-emerald-400 border-emerald-500/40"))}>
-              <Zap className="w-4 h-4" />
-            </button>
-            <button onClick={onCopyCoordinates} className={cn(
-              "w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-all shadow-sm",
-              palette.isLight ? "bg-white border-stone-300 text-stone-700" : "bg-stone-800/80 border-white/15 text-stone-300"
-            )}>
-              <Copy className={cn("w-4 h-4", palette.isLight ? "text-stone-700" : "text-stone-300")} />
-            </button>
-          </div>
-        </div>
-
-        {/* Big Heading Readout Box: 16 Authentic Vastu Zones (e.g. 336° North-North-West (NNW)) */}
-        <div className={cn(
-          "w-full p-2.5 rounded-2xl flex items-center justify-between shadow-md gap-2 border transition-all duration-300",
-          palette.isLight
-            ? "bg-white/80 border-stone-300/80 text-stone-900 shadow-sm"
-            : "bg-black/35 border-white/15 text-white"
-        )}>
-          <div className="flex flex-col text-left min-w-0">
-            <span className={cn("text-lg sm:text-xl font-black font-serif tracking-tight truncate", palette.headingText)}>
-              {displayDeg}° {language === 'hi' ? liveZone.nameHi : liveZone.nameEn} ({liveZone.code})
-            </span>
-            <span className={cn(
-              "text-[11px] font-bold tracking-wider",
-              palette.isLight ? "text-stone-500" : "text-stone-300"
-            )}>
-              {language === 'hi' ? `${liveZone.elementHi} • ${liveZone.deityHi}` : `${liveZone.element} • ${liveZone.deity}`} ({liveZone.startDeg}° - {liveZone.endDeg}°)
-            </span>
-          </div>
-          <span className={cn(
-            "px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shrink-0 border transition-colors",
-            palette.pillBg,
-            palette.pillBorder,
-            palette.pillUnitText
+        <div className="w-full max-w-xl flex flex-col gap-3 my-2">
+          {/* ── CARD 1: LIVE 16-ZONE & 32-DEVTA PADA INTELLIGENCE ── */}
+          <div className={cn(
+            "w-full rounded-[26px] p-3.5 sm:p-4 border flex flex-col gap-3 transition-all duration-300 shadow-lg",
+            palette.telemetryCardBg,
+            palette.telemetryCardBorder
           )}>
-            16 ZONES
-          </span>
-        </div>
-
-        {/* Location & Coordinates (single clean line to save space) */}
-        <div className="text-center px-1">
-          <div className={cn("text-[12px] font-black uppercase tracking-wider truncate", palette.isLight ? "text-stone-700" : "text-stone-200")}>
-            {location?.city
-              ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
-              : (language === 'hi' ? 'स्थान उपलब्ध नहीं' : 'Location unavailable')}
-            <span className={cn("text-[11px] font-mono font-bold ml-1.5", palette.isLight ? "text-stone-500" : "text-stone-300")}>
-              • {location ? `${location.latitude.toFixed(4)}°N, ${location.longitude.toFixed(4)}°E` : ''}
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          <div 
-            onClick={() => {
-              triggerHaptic();
-              setSelectedPadaModal(livePada);
-            }}
-            className={cn(
-              "rounded-2xl border px-3 py-2 cursor-pointer transition-all active:scale-95",
-              palette.isLight ? "border-stone-300/80 bg-white/70 shadow-sm" : "border-white/10 bg-black/25"
-            )}
-            title="Tap to inspect Devta Pada"
-          >
-            <div className={cn("flex items-center justify-between text-[12px] uppercase tracking-[0.18em]", palette.isLight ? "text-stone-500" : "text-stone-300")}>
-              <div className="flex items-center gap-1">
-                <ShieldCheck className={cn("w-3 h-3", palette.pillUnitText)} />
-                <span>Pada</span>
-              </div>
-              <Sparkles className="w-2.5 h-2.5 opacity-80" />
-            </div>
-            <div className={cn("mt-1 text-sm font-black flex items-center justify-between", palette.headingText)}>
-              <span>{livePada.code}</span>
-              <span className={cn("text-[11px] font-bold font-sans", palette.pillUnitText)}>{language === 'hi' ? livePada.nameHi : livePada.nameEn}</span>
-            </div>
-          </div>
-          <div className={cn("rounded-2xl border px-3 py-2", palette.isLight ? "border-stone-300/80 bg-white/70 shadow-sm" : "border-white/10 bg-black/25")}>
-            <div className={cn("flex items-center gap-1 text-[12px] uppercase tracking-[0.18em]", palette.isLight ? "text-stone-500" : "text-stone-300")}>
-              <Gauge className={cn("w-3 h-3", palette.pillUnitText)} />
-              <span>Tilt</span>
-            </div>
-            <div className={cn("mt-1 text-sm font-black", palette.headingText)}>{totalTilt.toFixed(1)}°</div>
-          </div>
-          <div className={cn("rounded-2xl border px-3 py-2", palette.isLight ? "border-stone-300/80 bg-white/70 shadow-sm" : "border-white/10 bg-black/25")}>
-            <div className={cn("flex items-center gap-1 text-[12px] uppercase tracking-[0.18em]", palette.isLight ? "text-stone-500" : "text-stone-300")}>
-              <MapPinned className={cn("w-3 h-3", palette.pillUnitText)} />
-              <span>Score</span>
-            </div>
-            <div className={cn("mt-1 text-sm font-black", palette.headingText)}>
-              {houseGridScore !== null ? `${houseGridScore}%` : '—'}
-            </div>
-          </div>
-        </div>
-
-        {/* Pitch / Roll / Level — hidden when in Level mode to avoid duplication */}
-        {!isLevel && (
-        <div className={cn("w-full flex items-center justify-between px-3 py-2 rounded-2xl border", palette.isLight ? "border-stone-300/80 bg-white/70" : "border-white/10 bg-black/25")}>
-          <div className="flex items-center gap-1.5">
-            <span className={cn("text-[12px] uppercase tracking-[0.18em]", palette.isLight ? "text-stone-500" : "text-stone-300")}>PITCH</span>
-            <span className={cn("text-sm font-black font-mono", palette.pillUnitText)}>{Math.round(pitch)}°</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className={cn("text-[12px] uppercase tracking-[0.18em]", palette.isLight ? "text-stone-500" : "text-stone-300")}>ROLL</span>
-            <span className={cn("text-sm font-black font-mono", palette.pillUnitText)}>{Math.round(roll)}°</span>
-          </div>
-          <span className={cn(
-            "px-2.5 py-0.5 rounded-full text-[12px] font-black uppercase border tracking-wider",
-            isLevel
-              ? (palette.isLight ? "bg-emerald-100 text-emerald-800 border-emerald-400" : "bg-emerald-500/20 text-emerald-400 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.4)]")
-              : (palette.isLight ? "bg-rose-100 text-rose-700 border-rose-400" : "bg-rose-950/60 text-rose-300 border-rose-500/40")
-          )}>
-            {isLevel ? 'LEVEL' : 'TILT'}
-          </span>
-        </div>
-        )}
-      </div>
-      )}
-
-      {/* Live Premium Insight & 32-Pada Main Entrance Banner — shown only for Vastu tab */}
-      {activeTab === 'vastu' && (
-      <div className={cn(
-        "w-full max-w-xl rounded-[26px] p-4 border flex flex-col gap-2 mb-2 transition-all duration-300",
-        palette.telemetryCardBg,
-        palette.telemetryCardBorder
-      )}>
-        <div className={cn("flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.22em]", palette.headingText)}>
-          <ScanSearch className="w-3.5 h-3.5" />
-          <span>{language === 'hi' ? 'लाइव प्रीमियम इनसाइट' : 'Live Premium Insight'}</span>
-        </div>
-        <p className={cn("text-base font-black", palette.headingText)}>{premiumInsight}</p>
-        <p className={cn("text-[12px] leading-relaxed", palette.isLight ? "text-stone-700" : "text-stone-300")}>
-          {language === 'hi' ? 'इसके लिए आदर्श:' : 'Ideal for:'} <span className={palette.pillUnitText}>{liveHeadingAdvice.idealFor}</span>. {language === 'hi' ? 'इससे बचें:' : 'Avoid for:'} <span className={palette.dirText}>{liveHeadingAdvice.avoidFor}</span>.
-        </p>
-
-        {/* 32-Pada Main Entrance (Mukhya Dwar) Auspiciousness Finder Banner */}
-        {(() => {
-          const SUPREME_ENTRANCE_PADAS = ['N3', 'N4', 'E3', 'E4', 'S4', 'W3', 'W4', 'W5'];
-          const SEVERE_ENTRANCE_PADAS = ['S5', 'S6', 'S7', 'S8', 'W1', 'W2', 'E1', 'E8', 'N1', 'N8'];
-          const isBestEntrance = SUPREME_ENTRANCE_PADAS.includes(livePada.code);
-          const isSevereEntrance = SEVERE_ENTRANCE_PADAS.includes(livePada.code);
-          return (
-            <div
-              onClick={() => {
-                triggerHaptic();
-                setSelectedPadaModal(livePada);
-              }}
-              className={cn(
-                "mt-1.5 p-2.5 rounded-2xl border cursor-pointer transition-all active:scale-[0.99] flex flex-col gap-1 shadow-sm",
-                palette.isLight
-                  ? "bg-white/80 border-stone-300/80 text-stone-900"
-                  : "bg-black/35 border-white/15 text-stone-100"
-              )}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className={cn("text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5", palette.headingText)}>
-                  <span>🚪</span>
-                  <span>
-                    {language === 'hi'
-                      ? `मुख्य द्वार निर्णय: ${livePada.code} (${livePada.nameHi})`
-                      : `Main Door Verdict: ${livePada.code} (${livePada.nameEn})`}
-                  </span>
+            {/* Top Micro-Bar: Location + GPS + Quick Actions (Torch, Copy, Declination) */}
+            <div className="w-full flex items-center justify-between text-[11px] font-mono">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MapPinned className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span className={cn("font-bold truncate text-[11.5px]", palette.isLight ? "text-stone-800" : "text-stone-200")}>
+                  {location?.city
+                    ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
+                    : (language === 'hi' ? 'स्थान' : 'Location')}
                 </span>
                 <span className={cn(
-                  "px-2 py-0.5 rounded-full text-[11px] font-black uppercase shrink-0 border",
-                  isBestEntrance
-                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40 font-black shadow-sm"
-                    : isSevereEntrance
-                    ? "bg-rose-500/20 text-rose-400 border-rose-500/40 font-black"
-                    : `${palette.pillBg} ${palette.pillBorder} ${palette.pillUnitText} font-black`
+                  "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 border",
+                  location?.accuracy != null && location.accuracy <= 25
+                    ? (palette.isLight ? "bg-emerald-50 text-emerald-800 border-emerald-300" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                    : (palette.isLight ? "bg-amber-50 text-amber-800 border-amber-300" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
                 )}>
-                  {isBestEntrance
-                    ? (language === 'hi' ? '✓ सर्वोच्च शुभ द्वार' : '✓ SUPREME ENTRANCE')
-                    : isSevereEntrance
-                    ? (language === 'hi' ? '⚠ वर्जित द्वार (उपाय करें)' : '⚠ AVOID / REMEDY')
-                    : (language === 'hi' ? 'सामान्य द्वार' : 'MODERATE DOOR')}
+                  {location?.accuracy != null ? `±${Math.round(location.accuracy)}m` : 'GPS'}
                 </span>
               </div>
-              <p className={cn("text-[11.5px] leading-snug", palette.isLight ? "text-stone-700" : "text-stone-300")}>
-                {isBestEntrance
-                  ? (language === 'hi'
-                      ? `32-पद वास्तु के अनुसार ${livePada.code} (${livePada.nameHi}) मुख्य प्रवेश द्वार के लिए 8 सर्वश्रेष्ठ शुभ पदों में से एक है।`
-                      : `Per 32-Pada Vastu, ${livePada.code} (${livePada.nameEn}) is one of the 8 Supreme Auspicious Main Entrance Padas (${SUPREME_ENTRANCE_PADAS.join(', ')}).`)
-                  : (language === 'hi'
-                      ? `सर्वश्रेष्ठ मुख्य द्वार पद: N3, N4, E3, E4, S4, W3, W4, W5। प्रभाव: ${livePada.resultHi}। उपाय: चौखट पर तांबे/पीतल की पट्टी या स्वस्तिक लगाएं।`
-                      : `Supreme Main Door Padas: N3, N4, E3, E4, S4, W3, W4, W5. Effect: ${livePada.resultEn}. Remedy: Apply brass/copper threshold strip or Swastika.`)}
-              </p>
-            </div>
-          );
-        })()}
-      </div>
-      )}
 
-      {/* ========================================================================= */}
-      {/* 3. TAB CONTENT: 1. VASTU (LIVE DIRECTION & FIND BEST DIRECTION LIVE HERE) */}
-      {/* ========================================================================= */}
-      {activeTab === 'vastu' && (
-        <div className="w-full flex flex-col gap-3">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded border hidden sm:inline-block", palette.isLight ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-sky-500/15 text-sky-300 border-sky-500/30")}>
+                  Δ {declination > 0 ? `+${declination}°` : `${declination}°`}
+                </span>
+                <button
+                  onClick={onToggleTorch}
+                  className={cn(
+                    "w-7 h-7 rounded-xl border flex items-center justify-center transition-all active:scale-95 shadow-xs",
+                    isTorchOn
+                      ? "bg-amber-500 text-stone-950 border-amber-400"
+                      : (palette.isLight ? "bg-white border-stone-300 text-stone-700 hover:bg-stone-100" : "bg-white/10 border-white/15 text-stone-300 hover:text-white")
+                  )}
+                  title={language === 'hi' ? 'टॉर्च' : 'Torch'}
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={onCopyCoordinates}
+                  className={cn(
+                    "w-7 h-7 rounded-xl border flex items-center justify-center transition-all active:scale-95 shadow-xs",
+                    palette.isLight ? "bg-white border-stone-300 text-stone-700 hover:bg-stone-100" : "bg-white/10 border-white/15 text-stone-300 hover:text-white"
+                  )}
+                  title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Copy Coordinates'}
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Hero Direction & 16-Zone Readout */}
+            <div className={cn(
+              "w-full p-3 rounded-2xl flex items-center justify-between shadow-sm gap-2 border transition-all",
+              palette.isLight ? "bg-white/95 border-stone-200/90 text-stone-900" : "bg-black/35 border-white/15 text-white"
+            )}>
+              <div className="flex flex-col text-left min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className={cn("text-xl sm:text-2xl font-black font-serif tracking-tight truncate", palette.headingText)}>
+                    {displayDeg}° {language === 'hi' ? liveZone.nameHi : liveZone.nameEn}
+                  </span>
+                  <span className={cn("text-[11px] font-mono font-black px-2 py-0.5 rounded-lg border", palette.pillBg, palette.pillBorder, palette.pillUnitText)}>
+                    {liveZone.code}
+                  </span>
+                </div>
+                <div className={cn("text-[11.5px] font-semibold tracking-wide flex items-center gap-1.5 mt-0.5 flex-wrap", palette.isLight ? "text-stone-600" : "text-stone-300")}>
+                  <span>{language === 'hi' ? liveZone.deityHi : liveZone.deity}</span>
+                  <span className="opacity-40">•</span>
+                  <span className="font-bold">{language === 'hi' ? liveZone.elementHi : liveZone.element}</span>
+                  <span className="text-[10px] font-mono opacity-60">({liveZone.startDeg}° - {liveZone.endDeg}°)</span>
+                </div>
+              </div>
+              <div className="flex flex-col items-end shrink-0 gap-1">
+                <span className={cn(
+                  "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-xs",
+                  livePada.isAuspicious
+                    ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                    : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-400" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                )}>
+                  {livePada.isAuspicious ? (language === 'hi' ? '⭐ शुभ क्षेत्र' : '⭐ AUSPICIOUS') : (language === 'hi' ? 'दिशा क्षेत्र' : 'DIRECTION')}
+                </span>
+                <span className="text-[10px] font-mono font-bold opacity-50">16 ZONES</span>
+              </div>
+            </div>
+
+            {/* 4 Essential Vastu Dimensions in Balanced 4-Col Grid */}
+            <div className="w-full grid grid-cols-4 gap-1.5 sm:gap-2">
+              {/* Box 1: 32 Pada */}
+              <div 
+                onClick={() => { triggerHaptic(); setSelectedPadaModal(livePada); }}
+                className={cn(
+                  "p-2 rounded-xl border flex flex-col justify-between cursor-pointer transition-all active:scale-95 shadow-xs",
+                  palette.isLight ? "bg-white border-stone-200 hover:border-amber-400" : "bg-black/25 border-white/10 hover:border-amber-400/50"
+                )}
+                title={language === 'hi' ? '32 पद विवरण देखें' : 'Inspect 32 Devta Pada'}
+              >
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  <span>{language === 'hi' ? '32 पद' : 'Pada'}</span>
+                  <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+                </div>
+                <div className="my-0.5">
+                  <span className={cn("text-sm sm:text-base font-black font-mono tracking-tight", palette.headingText)}>
+                    {livePada.code}
+                  </span>
+                </div>
+                <span className={cn("text-[10px] font-bold truncate", palette.pillUnitText)}>
+                  {language === 'hi' ? livePada.nameHi : livePada.nameEn}
+                </span>
+              </div>
+
+              {/* Box 2: Tattva / Element */}
+              <div className={cn(
+                "p-2 rounded-xl border flex flex-col justify-between shadow-xs",
+                palette.isLight ? "bg-white border-stone-200" : "bg-black/25 border-white/10"
+              )}>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  {language === 'hi' ? 'तत्व' : 'Element'}
+                </div>
+                <div className="my-0.5">
+                  <span className={cn("text-xs sm:text-sm font-black tracking-tight truncate", palette.headingText)}>
+                    {livePada.element === 'Jal' ? '💧 जल' : livePada.element === 'Agni' ? '🔥 अग्नि' : livePada.element === 'Vayu' ? '💨 वायु' : livePada.element === 'Prithvi' ? '🌍 पृथ्वी' : '🌌 आकाश'}
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-stone-400 truncate">
+                  {livePada.element}
+                </span>
+              </div>
+
+              {/* Box 3: Main Door Verdict */}
+              <div 
+                onClick={() => { triggerHaptic(); setSelectedPadaModal(livePada); }}
+                className={cn(
+                  "p-2 rounded-xl border flex flex-col justify-between cursor-pointer transition-all active:scale-95 shadow-xs",
+                  palette.isLight ? "bg-white border-stone-200 hover:border-amber-400" : "bg-black/25 border-white/10 hover:border-amber-400/50"
+                )}
+                title={language === 'hi' ? 'मुख्य द्वार वास्तु निर्णय' : 'Main Door Verdict'}
+              >
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  <span>{language === 'hi' ? 'द्वार' : 'Door'}</span>
+                  <span className="text-[11px]">🚪</span>
+                </div>
+                <div className="my-0.5">
+                  <span className={cn(
+                    "text-[10px] sm:text-[11px] font-black uppercase px-1.5 py-0.5 rounded border inline-block",
+                    isBestEntrance
+                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-400" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                      : isSevereEntrance
+                      ? (palette.isLight ? "bg-rose-100 text-rose-900 border-rose-400" : "bg-rose-500/20 text-rose-300 border-rose-500/40")
+                      : (palette.isLight ? "bg-stone-100 text-stone-700 border-stone-300" : "bg-white/10 text-stone-300 border-white/15")
+                  )}>
+                    {isBestEntrance ? (language === 'hi' ? 'सर्वोत्तम' : 'Supreme') : isSevereEntrance ? (language === 'hi' ? 'वर्जित' : 'Avoid') : (language === 'hi' ? 'सामान्य' : 'Neutral')}
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold text-stone-400 truncate">
+                  {isBestEntrance ? (language === 'hi' ? '8 शुभ पद' : 'Top 8') : isSevereEntrance ? (language === 'hi' ? 'दोष उपाय' : 'Remedy') : (language === 'hi' ? 'मध्यम' : 'Normal')}
+                </span>
+              </div>
+
+              {/* Box 4: Tilt / Score */}
+              <div className={cn(
+                "p-2 rounded-xl border flex flex-col justify-between shadow-xs",
+                palette.isLight ? "bg-white border-stone-200" : "bg-black/25 border-white/10"
+              )}>
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  <span>{language === 'hi' ? 'झुकाव' : 'Tilt'}</span>
+                  <Gauge className="w-2.5 h-2.5 text-stone-400" />
+                </div>
+                <div className="my-0.5">
+                  <span className={cn("text-sm sm:text-base font-black font-mono tracking-tight", totalTilt <= 2 ? (palette.isLight ? "text-teal-700" : "text-emerald-400") : "text-amber-500")}>
+                    {totalTilt.toFixed(1)}°
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-stone-400 truncate">
+                  {houseGridScore !== null ? `Score: ${houseGridScore}%` : (totalTilt <= 2 ? (language === 'hi' ? 'सपाट' : 'Level') : (language === 'hi' ? 'झुकाव' : 'Tilt'))}
+                </span>
+              </div>
+            </div>
+
+            {/* Actionable Vastu Result & Ideal vs Avoid Tags */}
+            <div className={cn(
+              "w-full rounded-2xl p-3 border flex flex-col gap-2 shadow-xs",
+              palette.isLight ? "bg-white/80 border-stone-200" : "bg-black/20 border-white/8"
+            )}>
+              <div className="flex items-center justify-between gap-2">
+                <span className={cn("text-xs font-black uppercase tracking-wider flex items-center gap-1.5", palette.headingText)}>
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>{language === 'hi' ? `${livePada.nameHi} देवता ऊर्जा (${livePada.code})` : `${livePada.nameEn} Deity Energy (${livePada.code})`}</span>
+                </span>
+                <span className={cn(
+                  "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0",
+                  livePada.isAuspicious
+                    ? (palette.isLight ? "bg-emerald-50 text-emerald-800 border-emerald-300" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30")
+                    : (palette.isLight ? "bg-amber-50 text-amber-800 border-amber-300" : "bg-amber-500/20 text-amber-300 border-amber-500/30")
+                )}>
+                  {language === 'hi' ? (livePada.isAuspicious ? 'शुभ पद' : 'उपाय अनुशंसित') : (livePada.isAuspicious ? 'Auspicious' : 'Remedy Advised')}
+                </span>
+              </div>
+
+              <p className={cn("text-[12px] leading-relaxed font-medium", palette.isLight ? "text-stone-800" : "text-stone-200")}>
+                {language === 'hi' ? livePada.resultHi : livePada.resultEn}
+              </p>
+
+              {/* Two-Column Ideal vs Avoid Visual Pills */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5 border-t border-stone-200/60 dark:border-white/5">
+                {/* Ideal For */}
+                <div className={cn("p-2 rounded-xl border flex flex-col gap-0.5", palette.isLight ? "bg-emerald-50/80 border-emerald-200 text-emerald-950" : "bg-emerald-950/30 border-emerald-500/20 text-emerald-200")}>
+                  <span className="text-[10px] font-black uppercase tracking-wider flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>{language === 'hi' ? 'आदर्श उपयोग (Ideal)' : 'Ideal For'}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold leading-tight">
+                    {language === 'hi' ? (livePada.usageHi || liveHeadingAdvice.idealFor) : (livePada.usageEn || liveHeadingAdvice.idealFor)}
+                  </span>
+                </div>
+
+                {/* Avoid For */}
+                <div className={cn("p-2 rounded-xl border flex flex-col gap-0.5", palette.isLight ? "bg-rose-50/80 border-rose-200 text-rose-950" : "bg-rose-950/30 border-rose-500/20 text-rose-200")}>
+                  <span className="text-[10px] font-black uppercase tracking-wider flex items-center gap-1 text-rose-700 dark:text-rose-400">
+                    <AlertCircle className="w-3 h-3" />
+                    <span>{language === 'hi' ? 'वर्जित उपयोग (Avoid)' : 'Avoid'}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold leading-tight">
+                    {liveHeadingAdvice.avoidFor}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Mukhya Dwar (Main Door) Specific Verdict & Remedy Banner */}
+            <div
+              onClick={() => { triggerHaptic(); setSelectedPadaModal(livePada); }}
+              className={cn(
+                "p-2.5 rounded-2xl border cursor-pointer transition-all active:scale-[0.99] flex items-start gap-2.5 shadow-xs",
+                isBestEntrance
+                  ? (palette.isLight ? "bg-emerald-50/90 border-emerald-300 text-emerald-950" : "bg-emerald-950/40 border-emerald-500/30 text-emerald-200")
+                  : isSevereEntrance
+                  ? (palette.isLight ? "bg-rose-50/90 border-rose-300 text-rose-950" : "bg-rose-950/40 border-rose-500/30 text-rose-200")
+                  : (palette.isLight ? "bg-white/80 border-stone-200/90 text-stone-800" : "bg-black/25 border-white/10 text-stone-200")
+              )}
+            >
+              <span className="text-xl shrink-0 mt-0.5">🚪</span>
+              <div className="flex flex-col gap-0.5 text-[11.5px] leading-snug min-w-0">
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span className="font-black">
+                    {language === 'hi' ? `मुख्य द्वार निर्णय: ${livePada.code} (${livePada.nameHi})` : `Door Verdict: ${livePada.code} (${livePada.nameEn})`}
+                  </span>
+                  <span className={cn(
+                    "px-2 py-0.5 rounded-full text-[10px] font-black uppercase border shrink-0",
+                    isBestEntrance
+                      ? "bg-emerald-500 text-white border-emerald-600 shadow-xs"
+                      : isSevereEntrance
+                      ? "bg-rose-500 text-white border-rose-600 shadow-xs"
+                      : (palette.isLight ? "bg-stone-200 text-stone-800 border-stone-300" : "bg-stone-700 text-stone-200 border-stone-600")
+                  )}>
+                    {isBestEntrance ? (language === 'hi' ? '✓ सर्वोत्तम शुभ द्वार' : '✓ SUPREME DOOR') : isSevereEntrance ? (language === 'hi' ? '⚠ वर्जित (दोष उपाय)' : '⚠ REMEDY REQUIRED') : (language === 'hi' ? 'सामान्य द्वार' : 'MODERATE DOOR')}
+                  </span>
+                </div>
+                <p className="opacity-90 text-[11px] mt-0.5">
+                  {isBestEntrance
+                    ? (language === 'hi'
+                        ? `32-पद वास्तु के अनुसार ${livePada.code} (${livePada.nameHi}) मुख्य द्वार के लिए 8 सर्वश्रेष्ठ शुभ पदों (N3, N4, E3, E4, S4, W3, W4, W5) में से एक है।`
+                        : `Per 32-Pada Vastu, ${livePada.code} (${livePada.nameEn}) is one of the 8 Supreme Auspicious Main Entrance Padas (${SUPREME_ENTRANCE_PADAS.join(', ')}).`)
+                    : isSevereEntrance
+                    ? (language === 'hi'
+                        ? `यह पद मुख्य द्वार हेतु अनुशंसित नहीं है। प्रभाव: ${livePada.resultHi}। उपाय: चौखट पर तांबे/पीतल की पट्टी, 3 वास्तु पिरामिड या मंगलकारी स्वस्तिक लगाएं।`
+                        : `Not recommended for main door. Effect: ${livePada.resultEn}. Remedy: Apply brass/copper threshold strip or Swastika.`)
+                    : (language === 'hi'
+                        ? `सर्वश्रेष्ठ मुख्य द्वार पद N3, N4, E3, E4, S4, W3, W4, W5 हैं। इस पद में द्वार होने पर प्रवेश द्वार को स्वच्छ, प्रकाशमान व अवरोध-मुक्त रखें।`
+                        : `Supreme entrance padas are N3, N4, E3, E4, S4, W3, W4, W5. Keep entrance clean, well-lit, and clutter-free.`)}
+                </p>
+              </div>
+            </div>
+          </div>
           {/* Live Best Direction Match & Interactive Activity Matcher Card */}
           <div className={cn(
             "w-full rounded-[26px] p-4 border flex flex-col gap-3 transition-all duration-300 shadow-xl",
@@ -1150,9 +1204,9 @@ export const VastuOthersView: React.FC<Props> = ({
                       ? `${activityDirections.title} के लिए ${Math.round(activityDirections.targetDeg)}° की ओर ${Math.abs(Math.round(headingDeviation))}° ${headingDeviation > 0 ? 'बाएं ↶' : 'दाएं ↷'} घूमें। ${activityDirections.facing}`
                       : `Turn ${Math.abs(Math.round(headingDeviation))}° ${headingDeviation > 0 ? 'Left ↶' : 'Right ↷'} towards ${Math.round(activityDirections.targetDeg)}° for optimal energy. ${activityDirections.facing}`)}
               </p>
-              <div className="text-[12px] pt-1.5 border-t border-current/15 flex flex-col gap-0.5">
-                <div><span className="font-black">{language === 'hi' ? 'आदर्श कार्य:' : 'Ideal for:'}</span> {liveHeadingAdvice.idealFor}</div>
-                <div><span className="font-black text-rose-400">{language === 'hi' ? 'वर्जित कार्य:' : 'Avoid for:'}</span> {liveHeadingAdvice.avoidFor}</div>
+              <div className="pt-1.5 border-t border-current/15 flex items-center justify-between text-[11px] font-bold">
+                <span className="opacity-75">{language === 'hi' ? 'अनुशंसित संरेखण दिशा:' : 'Recommended Alignment:'}</span>
+                <span className={cn("font-mono font-black", palette.headingText)}>{Math.round(activityDirections.targetDeg)}° ({activityDirections.title})</span>
               </div>
             </div>
           </div>
