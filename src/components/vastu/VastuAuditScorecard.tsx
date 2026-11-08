@@ -15,12 +15,14 @@ import {
   Flame,
   Droplets,
   Wind,
-  Mountain
+  Mountain,
+  Award
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { getAppThemePalette } from '@/lib/themePalettes';
 import { CompassStyleId } from '@/types/compass';
+import { VastuCertificateModal } from './VastuCertificateModal';
 
 export interface VastuAuditScorecardProps {
   language: string;
@@ -181,6 +183,7 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
   const [expandedRoomId, setExpandedRoomId] = useState<string | null>(null);
   const [showDoshaOnly, setShowDoshaOnly] = useState<boolean>(false);
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
+  const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
 
   // Persist room directions
   useEffect(() => {
@@ -472,23 +475,36 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
           </div>
         </div>
 
-        {/* Share Button */}
-        <button
-          onClick={handleShareReport}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
-        >
-          {copiedShare ? (
-            <>
-              <Check className="w-4 h-4 text-stone-950" />
-              <span>{isHi ? 'कॉपी हुआ!' : 'Copied!'}</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="w-4 h-4 text-stone-950" />
-              <span>{isHi ? 'रिपोर्ट साझा करें' : 'Share Report'}</span>
-            </>
-          )}
-        </button>
+        {/* Action Buttons: Certificate & Share */}
+        <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+          <button
+            onClick={() => {
+              onHaptic?.(ImpactStyle.Medium);
+              setShowCertificateModal(true);
+            }}
+            className="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
+          >
+            <Award className="w-4 h-4 text-amber-200" />
+            <span>{isHi ? 'वास्तु प्रमाण पत्र' : 'Vastu Certificate'}</span>
+          </button>
+
+          <button
+            onClick={handleShareReport}
+            className="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
+          >
+            {copiedShare ? (
+              <>
+                <Check className="w-4 h-4 text-stone-950" />
+                <span>{isHi ? 'कॉपी हुआ!' : 'Copied!'}</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4 text-stone-950" />
+                <span>{isHi ? 'रिपोर्ट शेयर' : 'Share'}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Filter Tabs & Quick Action */}
@@ -688,6 +704,22 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
           );
         })}
       </div>
+
+      {/* Vastu Certificate Modal */}
+      {showCertificateModal && (
+        <VastuCertificateModal
+          isOpen={showCertificateModal}
+          onClose={() => setShowCertificateModal(false)}
+          language={isHi ? 'hi' : 'en'}
+          totalScore={totalScore ?? 0}
+          ratingTitle={isHi ? ratingDetails.titleHi : ratingDetails.titleEn}
+          ratingColor={ratingDetails.color}
+          auspiciousCount={auspiciousCount}
+          doshaCount={doshaCount}
+          roomEvaluations={roomEvaluations}
+          onHaptic={onHaptic}
+        />
+      )}
     </div>
   );
 };

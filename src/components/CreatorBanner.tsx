@@ -80,6 +80,29 @@ export const CreatorBanner: React.FC<Props> = ({ className }) => {
       accent: isLight ? 'text-violet-800' : 'text-violet-300',
       borderStyle: isLight ? 'border-violet-400/40 shadow-violet-900/5' : 'border-purple-500/30 shadow-purple-500/10',
     },
+    // Card 3: 100% Offline Promise & Privacy
+    {
+      badge: '100% PRIVATE',
+      badgeBg: isLight 
+        ? 'bg-emerald-700 text-white border-emerald-800 font-black shadow-xs' 
+        : 'bg-emerald-600 text-white border-emerald-500/50 font-black shadow-xs',
+      title: language === 'hi' ? '100% ऑफ़लाइन व सुरक्षित' : '100% OFFLINE & PRIVATE',
+      subtitle: language === 'hi'
+        ? 'शून्य डेटा ट्रैकिंग • GPS, सेंसर व कैमरा फोन में सुरक्षित'
+        : 'Zero Data Tracking • Device Only GPS & Magnetometer',
+      features: [
+        { label: language === 'hi' ? 'शून्य क्लाउड' : 'Zero Cloud', dotColor: 'bg-emerald-400' },
+        { label: language === 'hi' ? 'गोपनीय' : 'Private', dotColor: 'bg-sky-400' },
+        { label: language === 'hi' ? 'बिना इंटरनेट' : 'Offline GPS', dotColor: 'bg-amber-400' },
+        { label: language === 'hi' ? 'सुरक्षित' : 'Secure', dotColor: 'bg-teal-400' },
+      ],
+      gradient: isLight 
+        ? 'from-emerald-700 via-teal-700 to-green-900' 
+        : 'from-[#A7F3D0] via-[#34D399] to-[#059669]',
+      glow: 'rgba(16, 185, 129, 0.28)',
+      accent: isLight ? 'text-emerald-800' : 'text-emerald-300',
+      borderStyle: isLight ? 'border-emerald-400/40 shadow-emerald-900/5' : 'border-emerald-500/30 shadow-emerald-500/10',
+    },
   ];
 
   const next = useCallback(() => {

@@ -144,11 +144,12 @@ export const ARVastuScanner = ({
   const [torchOn, setTorchOn] = useState<boolean>(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [frozenHeading, setFrozenHeading] = useState<number | null>(null);
+  const [activeRoom, setActiveRoom] = useState<string>(selectedRoom || 'entrance');
 
   const liveDeg = heading !== null ? heading : 0;
   const curDeg = frozenHeading !== null ? frozenHeading : liveDeg;
   const currentDevta = getDevtaPadaAtDegree(curDeg);
-  const roomConfig = ROOM_VASTU_DATA[selectedRoom] || ROOM_VASTU_DATA.entrance;
+  const roomConfig = ROOM_VASTU_DATA[activeRoom] || ROOM_VASTU_DATA.entrance;
 
   // Determine exact 16-Zone MahaVastu sector (22.5° each)
   const get16ZoneCode = (deg: number): string => {
@@ -250,16 +251,23 @@ export const ARVastuScanner = ({
       ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
       
       // Draw watermark and HUD telemetry
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-      ctx.fillRect(20, canvas.height - 120, canvas.width - 40, 100);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect(20, canvas.height - 130, canvas.width - 40, 110);
       
+      const isAuspiciousDoor = ['N3', 'N4', 'N5', 'E3', 'E4', 'S3', 'S4', 'W3', 'W4'].includes(currentDevta.id);
+      const doorVerdict = isAuspiciousDoor ? '★ शुभ मुख्य द्वार (Auspicious Door)' : 'सामान्य / दोष निवारण अपेक्षित';
+
       ctx.fillStyle = '#DAA520';
       ctx.font = 'bold 24px sans-serif';
-      ctx.fillText(`DIGITAL COMPASS AR VASTU AUDIT - ${Math.round(curDeg)}° ${directionName}`, 40, canvas.height - 80);
+      ctx.fillText(`DIGITAL COMPASS AR VASTU AUDIT — ${Math.round(curDeg)}° ${directionName}`, 40, canvas.height - 85);
       
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '18px sans-serif';
-      ctx.fillText(`Zone: ${sectorCode} | Pada: ${currentDevta.name} (${currentDevta.id}) | Room: ${roomConfig.label}`, 40, canvas.height - 45);
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(`Zone: ${sectorCode} | Pada: ${currentDevta.name} (${currentDevta.id}) | ${activeRoom === 'entrance' ? doorVerdict : roomConfig.label}`, 40, canvas.height - 48);
+
+      ctx.fillStyle = '#C9A67E';
+      ctx.font = 'italic 14px sans-serif';
+      ctx.fillText('100% Offline & Private • Google Play: Digital Compass & Vastu', 40, canvas.height - 25);
 
       const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
       setCapturedImage(dataUrl);
@@ -415,6 +423,30 @@ export const ARVastuScanner = ({
             })}
           </div>
         </div>
+
+        {/* Quick Room Mode Chips */}
+        <div className="w-full max-w-sm flex items-center gap-1.5 overflow-x-auto scrollbar-none pt-2">
+          {Object.entries(ROOM_VASTU_DATA).map(([key, data]) => {
+            const isActive = activeRoom === key;
+            return (
+              <button
+                key={key}
+                onClick={() => {
+                  onHaptic();
+                  setActiveRoom(key);
+                }}
+                className={cn(
+                  "px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider whitespace-nowrap border transition-all pointer-events-auto",
+                  isActive
+                    ? "bg-amber-500 text-stone-950 border-amber-300 shadow-md"
+                    : "bg-black/50 text-white/90 border-white/20 hover:bg-black/70"
+                )}
+              >
+                {language === 'hi' ? data.labelHi : data.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Center Holographic Reticle & Vastu Status */}
@@ -447,21 +479,46 @@ export const ARVastuScanner = ({
         {/* Floating Zone & Dosha Diagnosis Pill */}
         <div className="mt-4 w-full max-w-xs px-4 py-3 rounded-2xl bg-black/70 backdrop-blur-md border border-white/20 text-center shadow-xl">
           <div className="flex items-center justify-center gap-1.5 mb-1">
-            {isAuspicious ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            {activeRoom === 'entrance' ? (
+              ['N3', 'N4', 'N5', 'E3', 'E4', 'S3', 'S4', 'W3', 'W4'].includes(currentDevta.id) ? (
+                <>
+                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                    {language === 'hi' ? `🌟 शुभ मुख्य द्वार (${currentDevta.id})` : `🌟 Auspicious Door (${currentDevta.id})`}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="text-xs font-black uppercase tracking-wider text-amber-400">
+                    {language === 'hi' ? `द्वार: ${currentDevta.name} (${currentDevta.id})` : `Door: ${currentDevta.name} (${currentDevta.id})`}
+                  </span>
+                </>
+              )
+            ) : isAuspicious ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                  {roomConfig.label}: {language === 'hi' ? 'शुभ दिशा' : 'Auspicious Zone'}
+                </span>
+              </>
             ) : (
-              <AlertTriangle className={cn("w-4 h-4 shrink-0", isSevereDosha ? "text-red-400" : "text-amber-400")} />
+              <>
+                <AlertTriangle className={cn("w-4 h-4 shrink-0", isSevereDosha ? "text-red-400" : "text-amber-400")} />
+                <span className={cn(
+                  "text-xs font-black uppercase tracking-wider",
+                  isSevereDosha ? "text-red-400" : "text-amber-400"
+                )}>
+                  {roomConfig.label}: {language === 'hi' ? 'वास्तु दोष' : 'Dosha Detected'}
+                </span>
+              </>
             )}
-            <span className={cn(
-              "text-xs font-black uppercase tracking-wider",
-              isAuspicious ? "text-emerald-400" : isSevereDosha ? "text-red-400" : "text-amber-400"
-            )}>
-              {roomConfig.label}: {isAuspicious ? (language === 'hi' ? 'शुभ दिशा' : 'Auspicious Zone') : (language === 'hi' ? 'वास्तु दोष' : 'Dosha Detected')}
-            </span>
           </div>
 
           <p className="text-[11px] text-stone-300 leading-snug">
-            {language === 'hi' ? roomConfig.remedyHi : roomConfig.remedy}
+            {activeRoom === 'entrance' && ['N3', 'N4', 'N5', 'E3', 'E4', 'S3', 'S4', 'W3', 'W4'].includes(currentDevta.id)
+              ? (language === 'hi' ? 'वैदिक राजद्वार पद — धन, यश, शांति व अखंड ऐश्वर्य कारक।' : 'Auspicious Rajadwara Pada — ensures prosperity, harmony and abundance.')
+              : (language === 'hi' ? roomConfig.remedyHi : roomConfig.remedy)}
           </p>
         </div>
       </div>

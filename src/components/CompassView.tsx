@@ -41,6 +41,8 @@ import {
   AlertTriangle,
   Volume2,
   VolumeX,
+  ShieldCheck,
+  Heart,
 } from 'lucide-react';
 import { useSunTimes } from '@/hooks/useSunTimes';
 import SunCalc from 'suncalc';
@@ -75,6 +77,10 @@ const SensorsInspectorModal = React.lazy(() => import('@/components/compass/Sens
 const StyleSelectorModal = React.lazy(() => import('@/components/compass/StyleSelectorModal').then(m => ({ default: m.StyleSelectorModal })));
 const WeatherModal = React.lazy(() => import('@/components/compass/WeatherModal').then(m => ({ default: m.WeatherModal })));
 const FeatureExplorerModal = React.lazy(() => import('@/components/compass/FeatureExplorerModal').then(m => ({ default: m.FeatureExplorerModal })));
+const PersonalLuckyDirectionModal = React.lazy(() => import('@/components/vastu/PersonalLuckyDirectionModal').then(m => ({ default: m.PersonalLuckyDirectionModal })));
+const SmartReviewModal = React.lazy(() => import('@/components/common/SmartReviewModal').then(m => ({ default: m.SmartReviewModal })));
+const PrivacyPromiseModal = React.lazy(() => import('@/components/common/PrivacyPromiseModal').then(m => ({ default: m.PrivacyPromiseModal })));
+import { DailyMuhuratCard } from '@/components/compass/DailyMuhuratCard';
 import type { WeatherData } from '@/components/compass/WeatherModal';
 
 const STYLE_STORAGE_KEY = 'com.spiritual.compass.app_style';
@@ -126,6 +132,34 @@ export const CompassView = () => {
   const [targetHeading, setTargetHeading] = useState<number | null>(null);
   const [magneticFlux, setMagneticFlux] = useState<number | null>(null);
   const [isMagneticInterference, setIsMagneticInterference] = useState<boolean>(false);
+  const [isSimpleMode, setIsSimpleMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('com.spiritual.compass.simple_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [smoothingMode, setSmoothingMode] = useState<'fast' | 'balanced' | 'steady'>(() => {
+    try {
+      return (localStorage.getItem('com.spiritual.compass.smoothing_mode') as any) || 'balanced';
+    } catch {
+      return 'balanced';
+    }
+  });
+  const [showLuckyDirectionModal, setShowLuckyDirectionModal] = useState<boolean>(false);
+  const [luckyDirection, setLuckyDirection] = useState<{ angle: number; label: string; rashi: string } | null>(() => {
+    try {
+      const active = localStorage.getItem('com.spiritual.compass.lucky_direction_active') === 'true';
+      const angle = parseFloat(localStorage.getItem('com.spiritual.compass.lucky_direction_angle') || '');
+      const label = localStorage.getItem('com.spiritual.compass.lucky_direction_label') || '';
+      if (active && !isNaN(angle) && label) {
+        return { angle, label, rashi: localStorage.getItem('com.spiritual.compass.user_rashi') || 'मेष' };
+      }
+    } catch {}
+    return null;
+  });
+  const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
+  const [showOfflinePrivacyModal, setShowOfflinePrivacyModal] = useState<boolean>(false);
   const lastCardinalSoundTimeRef = useRef<number>(0);
   const lastCardinalSnapTimeRef = useRef<number>(0);
   const userInteractedRef = useRef<boolean>(false);
@@ -755,11 +789,16 @@ export const CompassView = () => {
       const prevHeading = ((Math.atan2(smoothedVectorRef.current.x, smoothedVectorRef.current.y) * (180 / Math.PI)) + 360) % 360;
       const deltaDeg = Math.abs(((compassHeading - prevHeading + 540) % 360) - 180);
 
-      // Deadband of 0.45° filters out magnetometer micro-tremor & sensor thermal noise
-      if (deltaDeg >= 0.45) {
-        // Adaptive fluid factor: subtle smooth response for gentle movements (0.16),
-        // gracefully scaling up for deliberate phone rotations (up to 0.45)
-        const factor = Math.min(0.45, Math.max(0.16, deltaDeg * 0.05));
+      // Deadband & smoothing filter factor based on user's smoothingMode
+      const deadband = smoothingMode === 'fast' ? 0.15 : smoothingMode === 'steady' ? 0.80 : 0.45;
+      if (deltaDeg >= deadband) {
+        // Fluid factor: fast (0.65), balanced (0.16-0.45), steady (0.08-0.20)
+        const factor = smoothingMode === 'fast'
+          ? 0.65
+          : smoothingMode === 'steady'
+          ? Math.min(0.20, Math.max(0.08, deltaDeg * 0.02))
+          : Math.min(0.45, Math.max(0.16, deltaDeg * 0.05));
+
         smoothedVectorRef.current = {
           x: smoothedVectorRef.current.x + (targetVec.x - smoothedVectorRef.current.x) * factor,
           y: smoothedVectorRef.current.y + (targetVec.y - smoothedVectorRef.current.y) * factor
@@ -1168,6 +1207,45 @@ export const CompassView = () => {
         await navigator.clipboard.writeText(text);
         toast.success(t.copiedToast);
       } catch {}
+    }
+  };
+
+  // 1-Tap WhatsApp Direct Share for House Directions & Padas
+  const handleWhatsAppShareDirection = async () => {
+    triggerHapticFeedback(ImpactStyle.Medium);
+    const deg = roundedHeading ?? 0;
+    const vastu = getVastuDetails(displayHeading, language);
+    const currentPadaInfo = currentPada ? `${language === 'hi' ? currentPada.nameHi : currentPada.nameEn} (${currentPada.code})` : '';
+
+    const text = [
+      `🧭 *${language === 'hi' ? 'डिजिटल कंपास व वैदिक वास्तु' : 'Digital Compass & Vastu'}*`,
+      `📍 *${language === 'hi' ? 'दिशा (Direction)' : 'Direction'}:* ${deg}° ${vastu.name} (${vastu.code})`,
+      currentPadaInfo ? `🌟 *${language === 'hi' ? '32 देवता पद' : '32 Devta Pada'}:* ${currentPadaInfo}` : '',
+      location?.city ? `🗺️ *${language === 'hi' ? 'स्थान' : 'Location'}:* ${location.city}${location.state ? `, ${location.state}` : ''}` : '',
+      `━━━━━━━━━━━━━━━━━━`,
+      `📲 ${language === 'hi' ? 'अपने घर का वास्तु व मुख्य द्वार अभी चेक करें:' : 'Check your home Vastu & main door here:'}`,
+      `https://play.google.com/store/apps/details?id=com.spiritual.compass`
+    ].filter(Boolean).join('\n');
+
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Share.share({
+          title: language === 'hi' ? 'कंपास दिशा व वास्तु' : 'Compass Direction & Vastu',
+          text,
+          url: 'https://play.google.com/store/apps/details?id=com.spiritual.compass',
+          dialogTitle: language === 'hi' ? 'व्हाट्सएप पर शेयर करें' : 'Share via WhatsApp'
+        });
+        return;
+      } catch {}
+    }
+
+    try {
+      window.open(whatsappUrl, '_blank');
+      toast.success(language === 'hi' ? 'व्हाट्सएप खोला जा रहा है!' : 'Opening WhatsApp!');
+    } catch {
+      await navigator.clipboard.writeText(text);
+      toast.success(language === 'hi' ? 'दिशा कॉपी हो गई!' : 'Direction copied to clipboard!');
     }
   };
 
@@ -1745,8 +1823,63 @@ export const CompassView = () => {
                   <Share2 className={cn("w-4 h-4", palette.headerBtnIcon)} />
                 </button>
 
+                {/* 9. Simple vs Pro Toggle */}
+                <button
+                  onClick={() => {
+                    const next = !isSimpleMode;
+                    setIsSimpleMode(next);
+                    try { localStorage.setItem('com.spiritual.compass.simple_mode', next.toString()); } catch {}
+                    triggerHapticFeedback(ImpactStyle.Light);
+                    toast.info(next ? (language === 'hi' ? '🌿 सरल दृश्य सक्रिय' : 'Simple View Active') : (language === 'hi' ? '🔬 विशेषज्ञ (Pro) दृश्य सक्रिय' : 'Expert Pro View Active'));
+                  }}
+                  className={cn(
+                    "h-9 px-2.5 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 text-[11px] font-black uppercase tracking-wider",
+                    isSimpleMode
+                      ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
+                      : "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
+                  )}
+                  title={isSimpleMode ? (language === 'hi' ? 'विशेषज्ञ दृश्य पर स्विच करें' : 'Switch to Pro View') : (language === 'hi' ? 'सरल दृश्य पर स्विच करें' : 'Switch to Simple View')}
+                >
+                  <span>{isSimpleMode ? (language === 'hi' ? 'सरल' : 'Simple') : (language === 'hi' ? 'प्रो' : 'Pro')}</span>
+                </button>
+
+                {/* 10. WhatsApp Direct Share */}
+                <button
+                  onClick={handleWhatsAppShareDirection}
+                  className="w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm"
+                  title={language === 'hi' ? 'व्हाट्सएप पर दिशा व पद शेयर करें' : 'Share Direction on WhatsApp'}
+                >
+                  <Share2 className="w-4 h-4 text-white" />
+                </button>
+
               </div>
             </div>
+
+            {/* Lucky Direction Pill */}
+            <button
+              onClick={() => {
+                triggerHapticFeedback(ImpactStyle.Light);
+                setShowLuckyDirectionModal(true);
+              }}
+              className={cn(
+                "w-full px-3 py-1.5 rounded-xl border flex items-center justify-between text-xs font-bold transition-all shadow-2xs my-0.5",
+                luckyDirection
+                  ? "bg-amber-500/15 border-amber-500/50 text-amber-900 dark:text-amber-200"
+                  : palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/70 text-[#5C3818]" : "bg-white/5 border-white/10 text-stone-300"
+              )}
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span className="truncate">
+                  {luckyDirection 
+                    ? (language === 'hi' ? `आपकी शुभ दिशा: ${luckyDirection.label} [${luckyDirection.rashi}]` : `Your Lucky Direction: ${luckyDirection.label}`)
+                    : (language === 'hi' ? '✨ अपनी राशि अनुसार शुभ दिशा जानें (टैप करें)' : '✨ Find Your Lucky Direction (Tap here)')}
+                </span>
+              </span>
+              <span className="text-[11px] font-black uppercase text-amber-600 dark:text-amber-400 shrink-0 ml-1">
+                {luckyDirection ? (language === 'hi' ? 'बदलें' : 'EDIT') : (language === 'hi' ? 'देखें' : 'FIND')}
+              </span>
+            </button>
 
             {/* Center Heading Readout */}
             {selectedStyle === 'vedic_mandala' ? (
@@ -1875,42 +2008,44 @@ export const CompassView = () => {
                       </span>
                     </div>
 
-                    {/* Line 2: Sea Level (no icon) + μ Declination on Left, perfectly height-matched & baseline-aligned */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 shrink-0">
-                        {/* Sea Level / Altitude */}
-                        <div
-                          className={cn(
-                            "h-[27px] sm:h-7 inline-flex items-center gap-1.5 px-2.5 sm:px-3 rounded-full border backdrop-blur-sm leading-none shrink-0",
-                            palette.isLight
-                              ? "bg-stone-900/10 border-stone-300 text-stone-900"
-                              : "bg-white/5 border-white/12 text-stone-100"
-                          )}
-                        >
-                          <span className={cn("text-[12px] uppercase font-bold tracking-wider leading-none", palette.isLight ? "text-stone-700" : "text-stone-300")}>
-                            {language === 'hi' ? 'समुद्र तल' : 'ALT'}
-                          </span>
-                          <span className="text-xs sm:text-[13px] font-mono font-black leading-none inline-flex items-center">
-                            {location?.altitude
-                              ? Math.round(location.altitude * 3.28084)
-                              : '—'}{' '}
-                            <span className={cn("text-[11px] font-bold uppercase leading-none ml-0.5", palette.isLight ? "text-amber-800" : "text-amber-400")}>FT</span>
-                          </span>
-                        </div>
+                    {/* Line 2: Sea Level (no icon) + μ Declination on Left (Shown in Pro Mode) */}
+                    {!isSimpleMode && (
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 shrink-0">
+                          {/* Sea Level / Altitude */}
+                          <div
+                            className={cn(
+                              "h-[27px] sm:h-7 inline-flex items-center gap-1.5 px-2.5 sm:px-3 rounded-full border backdrop-blur-sm leading-none shrink-0",
+                              palette.isLight
+                                ? "bg-stone-900/10 border-stone-300 text-stone-900"
+                                : "bg-white/5 border-white/12 text-stone-100"
+                            )}
+                          >
+                            <span className={cn("text-[12px] uppercase font-bold tracking-wider leading-none", palette.isLight ? "text-stone-700" : "text-stone-300")}>
+                              {language === 'hi' ? 'समुद्र तल' : 'ALT'}
+                            </span>
+                            <span className="text-xs sm:text-[13px] font-mono font-black leading-none inline-flex items-center">
+                              {location?.altitude
+                                ? Math.round(location.altitude * 3.28084)
+                                : '—'}{' '}
+                              <span className={cn("text-[11px] font-bold uppercase leading-none ml-0.5", palette.isLight ? "text-amber-800" : "text-amber-400")}>FT</span>
+                            </span>
+                          </div>
 
-                        {/* μT Magnetic Field Strength Badge (Always Visible, matching competitor 45μT) */}
-                        <div className={cn(
-                          "h-[27px] sm:h-7 inline-flex items-center gap-1 px-2.5 sm:px-3 rounded-full border backdrop-blur-sm leading-none shrink-0 text-xs font-mono font-black",
-                          isMagneticInterference
-                            ? (palette.isLight ? "bg-rose-100 border-rose-400 text-rose-800" : "bg-rose-500/15 border-rose-400/40 text-rose-300")
-                            : (palette.isLight ? "bg-violet-100 border-violet-400/60 text-violet-900" : "bg-violet-500/10 border-violet-400/30 text-violet-300")
-                        )}>
-                          <span className="leading-none inline-flex items-center font-black">{magneticFlux ?? 46}</span>
-                          <span className="text-[11px] font-bold opacity-90 leading-none inline-flex items-center">μT</span>
-                          {isMagneticInterference && <span className="text-[11px] font-black leading-none ml-0.5 text-rose-500">⚠</span>}
+                          {/* μT Magnetic Field Strength Badge (Always Visible, matching competitor 45μT) */}
+                          <div className={cn(
+                            "h-[27px] sm:h-7 inline-flex items-center gap-1 px-2.5 sm:px-3 rounded-full border backdrop-blur-sm leading-none shrink-0 text-xs font-mono font-black",
+                            isMagneticInterference
+                              ? (palette.isLight ? "bg-rose-100 border-rose-400 text-rose-800" : "bg-rose-500/15 border-rose-400/40 text-rose-300")
+                              : (palette.isLight ? "bg-violet-100 border-violet-400/60 text-violet-900" : "bg-violet-500/10 border-violet-400/30 text-violet-300")
+                          )}>
+                            <span className="leading-none inline-flex items-center font-black">{magneticFlux ?? 46}</span>
+                            <span className="text-[11px] font-bold opacity-90 leading-none inline-flex items-center">μT</span>
+                            {isMagneticInterference && <span className="text-[11px] font-black leading-none ml-0.5 text-rose-500">⚠</span>}
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 );
               })()
@@ -2019,16 +2154,20 @@ export const CompassView = () => {
                       : (language === 'hi' ? 'स्थान खोज रहे हैं…' : 'Locating…')}
                   </span>
                 </div>
-                <span className="opacity-40 shrink-0 text-xs">•</span>
-                <span className="text-[11px] sm:text-xs font-mono font-bold opacity-90 whitespace-nowrap">
-                  {location
-                    ? `N ${toDMS(location.latitude)}  E ${toDMS(location.longitude)}`
-                    : locationLoading
-                      ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
-                      : locationError === 'ip'
-                        ? 'IP LOC'
-                        : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
-                </span>
+                {!isSimpleMode && (
+                  <>
+                    <span className="opacity-40 shrink-0 text-xs">•</span>
+                    <span className="text-[11px] sm:text-xs font-mono font-bold opacity-90 whitespace-nowrap">
+                      {location
+                        ? `N ${toDMS(location.latitude)}  E ${toDMS(location.longitude)}`
+                        : locationLoading
+                          ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
+                          : locationError === 'ip'
+                            ? 'IP LOC'
+                            : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
+                    </span>
+                  </>
+                )}
               </button>
 
               {/* Row 2: LIVE Status on Left, LOW Accuracy + Speed in the SAME row on Right */}
@@ -2190,6 +2329,14 @@ export const CompassView = () => {
             </button>
 
           </div>
+
+          {/* Daily Muhurat & Choghadiya Live Card */}
+          <DailyMuhuratCard 
+            language={language === 'hi' ? 'hi' : 'en'} 
+            theme={palette.isLight ? 'light' : 'dark'} 
+            onHaptic={triggerHapticFeedback}
+            className="w-full max-w-xl my-1.5"
+          />
 
           {/* Inline Vastu Suggestions Panel — shown when Vastu button tapped */}
           {showVastuPanel && (
@@ -2885,12 +3032,122 @@ export const CompassView = () => {
                   </button>
                 </div>
 
+                {/* Compass Smoothing Filter Mode */}
+                <div className={cn(
+                  "flex flex-col gap-1.5 pt-2 border-t",
+                  theme === 'light' ? "border-stone-200/60" : "border-white/5"
+                )}>
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="flex items-center gap-2">
+                      <Gauge className="w-4 h-4 text-amber-500" />
+                      <div>{language === 'hi' ? 'सेंसर गति व स्थिरता फ़िल्टर' : 'Sensor Smoothing Filter'}</div>
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 bg-stone-100 dark:bg-white/5 p-1 rounded-xl border border-stone-200 dark:border-white/10">
+                    <button
+                      onClick={() => {
+                        setSmoothingMode('fast');
+                        try { localStorage.setItem('com.spiritual.compass.smoothing_mode', 'fast'); } catch {}
+                        triggerHapticFeedback();
+                      }}
+                      className={cn(
+                        "py-1 rounded-lg text-[11px] font-black uppercase transition-all",
+                        smoothingMode === 'fast'
+                          ? "bg-amber-500 text-stone-950 shadow-sm"
+                          : "text-stone-500 dark:text-stone-400 hover:text-stone-900"
+                      )}
+                    >
+                      {language === 'hi' ? '⚡ तेज' : '⚡ Fast'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSmoothingMode('balanced');
+                        try { localStorage.setItem('com.spiritual.compass.smoothing_mode', 'balanced'); } catch {}
+                        triggerHapticFeedback();
+                      }}
+                      className={cn(
+                        "py-1 rounded-lg text-[11px] font-black uppercase transition-all",
+                        smoothingMode === 'balanced'
+                          ? "bg-amber-500 text-stone-950 shadow-sm"
+                          : "text-stone-500 dark:text-stone-400 hover:text-stone-900"
+                      )}
+                    >
+                      {language === 'hi' ? '⚖️ संतुलित' : '⚖️ Balanced'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSmoothingMode('steady');
+                        try { localStorage.setItem('com.spiritual.compass.smoothing_mode', 'steady'); } catch {}
+                        triggerHapticFeedback();
+                      }}
+                      className={cn(
+                        "py-1 rounded-lg text-[11px] font-black uppercase transition-all",
+                        smoothingMode === 'steady'
+                          ? "bg-amber-500 text-stone-950 shadow-sm"
+                          : "text-stone-500 dark:text-stone-400 hover:text-stone-900"
+                      )}
+                    >
+                      {language === 'hi' ? '🎯 स्थिर' : '🎯 Steady'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* 100% Offline & Private Promise Badge Button */}
+                <div className={cn(
+                  "flex items-center justify-between text-xs font-bold pt-2 border-t",
+                  theme === 'light' ? "border-stone-200/60" : "border-white/5"
+                )}>
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <span>{language === 'hi' ? '100% ऑफ़लाइन व सुरक्षित' : '100% Offline & Private'}</span>
+                  </span>
+                  <button
+                    onClick={() => {
+                      triggerHapticFeedback();
+                      setShowOfflinePrivacyModal(true);
+                    }}
+                    className={cn(
+                      "px-3 py-1 rounded-xl text-[12px] font-black uppercase border transition-all",
+                      theme === 'light'
+                        ? "bg-emerald-100 text-emerald-800 border-emerald-400 hover:bg-emerald-200"
+                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    )}
+                  >
+                    {language === 'hi' ? 'गारंटी' : 'Promise'}
+                  </button>
+                </div>
+
+                {/* Rate App on Play Store Button */}
+                <div className={cn(
+                  "flex items-center justify-between text-xs font-bold pt-2 border-t",
+                  theme === 'light' ? "border-stone-200/60" : "border-white/5"
+                )}>
+                  <span className="flex items-center gap-2">
+                    <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+                    <span>{language === 'hi' ? 'ऐप को रेटिंग दें' : 'Rate App 5★'}</span>
+                  </span>
+                  <button
+                    onClick={() => {
+                      triggerHapticFeedback();
+                      setShowReviewModal(true);
+                    }}
+                    className={cn(
+                      "px-3 py-1 rounded-xl text-[12px] font-black uppercase border transition-all",
+                      theme === 'light'
+                        ? "bg-amber-100 text-amber-800 border-amber-400 hover:bg-amber-200"
+                        : "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                    )}
+                  >
+                    {language === 'hi' ? 'रेटिंग दें' : 'Rate 5★'}
+                  </button>
+                </div>
+
                 {/* App Version & Certified Precision Info */}
                 <div className={cn(
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.8.8 (Build 52)</span>
+                  <span className="font-mono">v5.15.0 (Build 59)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>
@@ -3015,6 +3272,43 @@ export const CompassView = () => {
             }}
             onToggleTorch={toggleFlashlight}
             isTorchOn={isFlashlightOn}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Personal Lucky Direction Modal */}
+      {showLuckyDirectionModal && (
+        <React.Suspense fallback={null}>
+          <PersonalLuckyDirectionModal
+            isOpen={showLuckyDirectionModal}
+            onClose={() => setShowLuckyDirectionModal(false)}
+            language={language === 'hi' ? 'hi' : 'en'}
+            onSelectLuckyDirection={(res) => setLuckyDirection(res)}
+            onHaptic={triggerHapticFeedback}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Smart Review & Rating Modal */}
+      {showReviewModal && (
+        <React.Suspense fallback={null}>
+          <SmartReviewModal
+            isOpen={showReviewModal}
+            onClose={() => setShowReviewModal(false)}
+            language={language === 'hi' ? 'hi' : 'en'}
+            onHaptic={triggerHapticFeedback}
+          />
+        </React.Suspense>
+      )}
+
+      {/* 100% Offline Promise Modal */}
+      {showOfflinePrivacyModal && (
+        <React.Suspense fallback={null}>
+          <PrivacyPromiseModal
+            isOpen={showOfflinePrivacyModal}
+            onClose={() => setShowOfflinePrivacyModal(false)}
+            language={language === 'hi' ? 'hi' : 'en'}
+            onHaptic={triggerHapticFeedback}
           />
         </React.Suspense>
       )}
