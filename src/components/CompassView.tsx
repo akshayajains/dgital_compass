@@ -1586,45 +1586,50 @@ export const CompassView = () => {
           )}
           </div>
 
-          {/* Inline Calibration Nudge & Magnetic Interference HUD */}
-          {(heading === null || (compassAccuracy !== null && compassAccuracy > 25) || isMagneticInterference) && (
+          {/* Inline Calibration Bar — ALWAYS accessible on both Web and Native App */}
+          {isMagneticInterference || (compassAccuracy !== null && compassAccuracy > 25) ? (
+            <button
+              onClick={() => {
+                triggerHapticFeedback();
+                setShowCalibrationModal(true);
+              }}
+              className="w-full max-w-xl flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border text-xs sm:text-[13px] font-black uppercase tracking-wider transition-all active:scale-[0.98] my-1 bg-rose-600 text-white border-rose-400 shadow-[0_0_30px_rgba(244,63,94,0.6)] animate-pulse"
+            >
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-white shrink-0" />
+                <span className="font-black text-white">
+                  {language === 'hi' ? '⚠ चुंबकीय हस्तक्षेप — 8-आकार कैलिब्रेट करें' : '⚠ MAGNETIC INTERFERENCE — TAP TO CALIBRATE'}
+                </span>
+              </span>
+              <span className="text-[11px] font-mono font-black text-rose-100">
+                {magneticFlux ? `${magneticFlux} μT` : (language === 'hi' ? 'कैलिब्रेट' : 'CALIBRATE')}
+              </span>
+            </button>
+          ) : (
             <button
               onClick={() => {
                 triggerHapticFeedback();
                 setShowCalibrationModal(true);
               }}
               className={cn(
-                "w-full max-w-xl flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border text-xs sm:text-[13px] font-black uppercase tracking-wider transition-all active:scale-[0.98] my-1",
-                isMagneticInterference
-                  ? "bg-rose-600 text-white border-rose-400 shadow-[0_0_30px_rgba(244,63,94,0.6)] animate-pulse"
-                  : palette.isLight
-                  ? "bg-amber-100/90 text-amber-950 border-amber-400 shadow-sm hover:bg-amber-200/90"
-                  : "bg-amber-500/15 text-amber-200 border-amber-500/40 hover:bg-amber-500/25"
+                "w-full max-w-xl flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-xs font-bold transition-all active:scale-[0.98] my-1 shadow-2xs",
+                palette.isLight
+                  ? "bg-[#FAF3E8] text-[#5C3818] border-[#C9A67E]/60 hover:bg-[#F2E5D3]"
+                  : "bg-white/5 text-stone-200 border-white/10 hover:bg-white/10"
               )}
+              title={language === 'hi' ? 'सेंसर कैलिब्रेशन (8-आकार गति)' : 'Sensor Calibration (Figure-8 Motion)'}
             >
               <span className="flex items-center gap-2">
-                {isMagneticInterference ? (
-                  <>
-                    <AlertTriangle className="w-5 h-5 text-white shrink-0" />
-                    <span className="font-black text-white">
-                      {language === 'hi' ? '⚠ चुंबकीय हस्तक्षेप — कंपास पढ़ा गलत होगा!' : '⚠ MAGNETIC INTERFERENCE — COMPASS READINGS WILL BE WRONG!'}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className={cn("w-4 h-4 shrink-0", palette.isLight ? "text-amber-800" : "text-amber-400")} />
-                    <span className={cn("font-black", palette.isLight ? "text-amber-950" : "text-amber-200")}>
-                      {language === 'hi' ? 'कैलिब्रेट करने के लिए टैप करें' : 'TAP TO CALIBRATE'}
-                    </span>
-                  </>
-                )}
+                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span className="font-semibold">
+                  {language === 'hi' ? 'सेंसर सटीकता व 8-आकार कैलिब्रेशन' : 'Sensor Accuracy & Calibration'}
+                </span>
               </span>
-              <span className={cn("text-[12px] sm:text-[11px] font-mono font-black", isMagneticInterference ? "text-rose-100" : palette.isLight ? "text-amber-900" : "text-amber-300")}>
-                {isMagneticInterference
-                  ? (magneticFlux ? `${magneticFlux} μT (HIGH)` : (language === 'hi' ? 'कैलिब्रेट करें' : 'TILT TO CALIBRATE'))
-                  : heading === null
-                  ? (language === 'hi' ? 'सेंसर नहीं मिला' : 'NO SENSOR FIX')
-                  : (language === 'hi' ? `अशुद्धि ±${Math.round(compassAccuracy!)}°` : `POOR ACC ±${Math.round(compassAccuracy!)}°`)}
+              <span className="flex items-center gap-1.5 text-[11px] font-mono font-black text-amber-600 dark:text-amber-400">
+                <span>{compassAccuracy != null ? `±${Math.round(compassAccuracy)}°` : (heading === null ? (language === 'hi' ? 'सेंसर जांच' : 'NO SENSOR') : 'OPTIMAL')}</span>
+                <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 uppercase text-[10px]">
+                  {language === 'hi' ? 'कैलिब्रेट' : 'CALIBRATE'}
+                </span>
               </span>
             </button>
           )}
@@ -1725,6 +1730,23 @@ export const CompassView = () => {
                   title={language === 'hi' ? 'किबला दिशा' : 'Qibla Direction'}
                 >
                   <Navigation className={cn("w-4 h-4", !isQiblaMode && palette.headerBtnIcon)} />
+                </button>
+
+                {/* 5b. Calibration Shortcut Button */}
+                <button
+                  onClick={() => {
+                    setShowCalibrationModal(true);
+                    triggerHapticFeedback(ImpactStyle.Light);
+                  }}
+                  className={cn(
+                    "w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border",
+                    compassAccuracy != null && compassAccuracy > 25
+                      ? "bg-rose-500 text-white border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse"
+                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                  )}
+                  title={language === 'hi' ? 'सेंसर कैलिब्रेट करें (8-आकार गति)' : 'Calibrate Compass Sensor'}
+                >
+                  <Sparkles className={cn("w-4 h-4", (compassAccuracy == null || compassAccuracy <= 25) && palette.headerBtnIcon)} />
                 </button>
               </div>
 
