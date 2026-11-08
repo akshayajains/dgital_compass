@@ -168,6 +168,7 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
 }) => {
   const isHi = language === 'hi';
   const palette = useMemo(() => getAppThemePalette(selectedStyle, variantId), [selectedStyle, variantId]);
+  const isLight = palette.isLight || theme === 'light' || theme === 'sandalwood' || theme === 'gold';
 
   // State: Record of room_id -> selected direction code ('N', 'NE', etc.)
   const [roomDirections, setRoomDirections] = useState<Record<string, string>>(() => {
@@ -279,10 +280,10 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
   const ratingDetails = useMemo(() => {
     if (totalScore === null || auditedCount === 0) {
       return {
-        titleEn: 'Audit Pending — Tap rooms below to configure',
+        titleEn: 'Audit Pending — Configure room directions below',
         titleHi: 'ऑडिट प्रतीक्षारत — नीचे कमरों की दिशा सेट करें',
-        color: palette.isLight ? 'text-[#3E2718]' : 'text-stone-100',
-        bg: palette.isLight ? 'bg-[#FAF3E8]/95 border-[#C9A67E]/60 text-[#3E2718]' : 'bg-black/35 border-white/15 text-stone-100',
+        color: isLight ? 'text-[#3E2718]' : 'text-amber-300',
+        bg: isLight ? 'bg-gradient-to-r from-amber-50/90 via-[#FAF3E8] to-amber-50/90 border-[#C9A67E] text-[#3E2718]' : 'bg-amber-950/25 border-amber-500/30 text-stone-100',
         barColor: 'from-amber-500 to-amber-600'
       };
     }
@@ -290,8 +291,8 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
       return {
         titleEn: 'Param Shubh (Excellent Vastu)',
         titleHi: 'परम शुभ (सर्वोत्तम वास्तु संतुलन)',
-        color: palette.isLight ? 'text-emerald-950 font-black' : 'text-emerald-400',
-        bg: palette.isLight ? 'bg-emerald-50/90 border-emerald-400/80 text-emerald-950' : 'bg-emerald-500/15 border-emerald-500/40 text-stone-100',
+        color: isLight ? 'text-emerald-950 font-black' : 'text-emerald-400',
+        bg: isLight ? 'bg-emerald-50/90 border-emerald-400/80 text-emerald-950' : 'bg-emerald-500/15 border-emerald-500/40 text-stone-100',
         barColor: 'from-emerald-500 to-green-400'
       };
     }
@@ -299,8 +300,8 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
       return {
         titleEn: 'Shubh (Good Vastu Harmony)',
         titleHi: 'शुभ (सकारात्मक वास्तु ऊर्जा)',
-        color: palette.isLight ? 'text-emerald-900 font-black' : 'text-emerald-300',
-        bg: palette.isLight ? 'bg-emerald-50/70 border-emerald-400/60 text-emerald-950' : 'bg-emerald-500/10 border-emerald-500/30 text-stone-100',
+        color: isLight ? 'text-emerald-900 font-black' : 'text-emerald-300',
+        bg: isLight ? 'bg-emerald-50/70 border-emerald-400/60 text-emerald-950' : 'bg-emerald-500/10 border-emerald-500/30 text-stone-100',
         barColor: 'from-teal-500 to-emerald-400'
       };
     }
@@ -308,19 +309,19 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
       return {
         titleEn: 'Madhyam (Moderate — Remedies Suggested)',
         titleHi: 'मध्यम (साधारण — दोष निवारण आवश्यक)',
-        color: palette.isLight ? 'text-amber-950 font-black' : 'text-amber-400',
-        bg: palette.isLight ? 'bg-amber-50/90 border-amber-400/60 text-amber-950' : 'bg-amber-500/15 border-amber-500/40 text-stone-100',
+        color: isLight ? 'text-amber-950 font-black' : 'text-amber-400',
+        bg: isLight ? 'bg-amber-50/90 border-amber-400/60 text-amber-950' : 'bg-amber-500/15 border-amber-500/40 text-stone-100',
         barColor: 'from-amber-500 to-yellow-400'
       };
     }
     return {
       titleEn: 'Dosha Prabal (Significant Remedies Needed)',
       titleHi: 'दोष प्रबल (तत्काल वास्तु उपाय अनुशंसित)',
-      color: palette.isLight ? 'text-rose-950 font-black' : 'text-red-400',
-      bg: palette.isLight ? 'bg-rose-50/90 border-rose-400/60 text-rose-950' : 'bg-red-500/15 border-red-500/40 text-stone-100',
+      color: isLight ? 'text-rose-950 font-black' : 'text-red-400',
+      bg: isLight ? 'bg-rose-50/90 border-rose-400/60 text-rose-950' : 'bg-red-500/15 border-red-500/40 text-stone-100',
       barColor: 'from-red-500 to-rose-400'
     };
-  }, [totalScore, auditedCount, palette.isLight]);
+  }, [totalScore, auditedCount, isLight]);
 
   // Quick Preset: Auto-populate recommended Vedic directions
   const handleAutoPopulateVedicLayout = () => {
@@ -427,7 +428,7 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
           <div className="relative w-[7.5rem] h-[7.5rem] sm:w-20 sm:h-20 flex items-center justify-center shrink-0">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
               <path
-                className={palette.isLight ? "stroke-stone-300" : "stroke-white/15"}
+                className={isLight ? "stroke-stone-300" : "stroke-white/15"}
                 strokeWidth="3.5"
                 fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
@@ -439,14 +440,19 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
                 strokeLinecap="round"
                 fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                style={{ stroke: totalScore === null ? '#9CA3AF' : totalScore >= 70 ? '#10B981' : totalScore >= 50 ? '#F59E0B' : '#EF4444' }}
+                style={{ stroke: totalScore === null ? (isLight ? '#C9A67E' : '#9CA3AF') : totalScore >= 70 ? '#10B981' : totalScore >= 50 ? '#F59E0B' : '#EF4444' }}
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-xl font-black font-mono leading-none tracking-tight">
+              <span className={cn(
+                "text-2xl font-black font-mono leading-none tracking-tight",
+                isLight ? "text-[#3E2718]" : "text-stone-100"
+              )}>
                 {totalScore !== null ? `${totalScore}%` : '—'}
               </span>
-              <span className={cn("text-[7.5px] font-bold uppercase tracking-wider mt-0.5", palette.isLight ? "text-stone-500" : "text-stone-300")}>{isHi ? 'स्कोर' : 'SCORE'}</span>
+              <span className={cn("text-[8px] font-bold uppercase tracking-wider mt-0.5", isLight ? "text-[#7D5226]" : "text-stone-400")}>
+                {isHi ? 'स्कोर' : 'SCORE'}
+              </span>
             </div>
           </div>
 
@@ -458,16 +464,16 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
               <span className={cn(
                 "px-2.5 py-0.5 rounded-full border shadow-2xs font-bold",
                 auspiciousCount > 0
-                  ? (palette.isLight ? "bg-emerald-100 text-emerald-950 border-emerald-400 font-extrabold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                  : (palette.isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/50" : "bg-white/5 text-stone-300 border-white/10")
+                  ? (isLight ? "bg-emerald-100 text-emerald-950 border-emerald-400 font-extrabold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                  : (isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/50" : "bg-white/5 text-stone-400 border-white/10")
               )}>
                 ✓ {auspiciousCount} {isHi ? 'शुभ' : 'Auspicious'}
               </span>
               <span className={cn(
                 "px-2.5 py-0.5 rounded-full border shadow-2xs font-bold",
                 doshaCount > 0
-                  ? (palette.isLight ? "bg-rose-100 text-rose-950 border-rose-400 font-extrabold" : "bg-rose-500/20 text-rose-300 border-rose-500/40")
-                  : (palette.isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/50" : "bg-stone-500/10 text-stone-300 border-stone-500/20")
+                  ? (isLight ? "bg-rose-100 text-rose-950 border-rose-400 font-extrabold" : "bg-rose-500/20 text-rose-300 border-rose-500/40")
+                  : (isLight ? "bg-[#FAF3E8] text-[#7D5226] border-[#C9A67E]/50" : "bg-stone-500/10 text-stone-400 border-stone-500/20")
               )}>
                 ⚠ {doshaCount} {isHi ? 'दोष' : 'Dosha'}
               </span>

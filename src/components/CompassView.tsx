@@ -2160,44 +2160,29 @@ export const CompassView = () => {
               </div>
             )}
 
-            {/* GPS Location & Coordinates: Row 1 = City & Lat/Long (Full width); Row 2 = LIVE badge + ±Accuracy on Left, COG + Speed on Right */}
-            <div className={cn("w-full flex flex-col gap-1.5 text-sm pt-2 border-t", palette.pillBorder)}>
-              {/* Row 1: City + Full DMS Coordinates (Never truncates) */}
-              <button
-                onClick={copyCoordinates}
-                className={cn("w-full flex items-center gap-1.5 font-mono font-bold hover:opacity-80 transition-colors text-left flex-wrap", palette.gpsCoordText)}
-                title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
-              >
-                <div className="flex items-center gap-1.5 shrink-0">
+            {/* GPS Location & Coordinates: 
+                Row 1 = City on Left, LIVE Status + ±Accuracy on Right
+                Row 2 = Dedicated Full-Width DMS Coordinates (Never truncates) with 1-Tap Copy
+                Row 3 = COG / Speed readout */}
+            <div className={cn("w-full flex flex-col gap-2 text-sm pt-2 border-t", palette.pillBorder)}>
+              {/* Row 1: City & State + Live Badge + Accuracy Pill */}
+              <div className="w-full flex items-center justify-between gap-2 min-w-0">
+                <button
+                  onClick={copyCoordinates}
+                  className="flex items-center gap-1.5 min-w-0 text-left hover:opacity-80 transition-opacity"
+                  title={language === 'hi' ? 'स्थान व निर्देशांक कॉपी करें' : 'Tap to copy location'}
+                >
                   <Globe className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />
-                  <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider", palette.gpsCityText)}>
+                  <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider truncate", palette.gpsCityText)}>
                     {location?.city
                       ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
                       : (language === 'hi' ? 'स्थान खोज रहे हैं…' : 'Locating…')}
                   </span>
-                </div>
-                {!isSimpleMode && (
-                  <>
-                    <span className="opacity-40 shrink-0 text-xs">•</span>
-                    <span className="text-[11px] sm:text-xs font-mono font-bold opacity-90 whitespace-nowrap">
-                      {location
-                        ? `N ${toDMS(location.latitude)}  E ${toDMS(location.longitude)}`
-                        : locationLoading
-                          ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
-                          : locationError === 'ip'
-                            ? 'IP LOC'
-                            : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
-                    </span>
-                  </>
-                )}
-              </button>
+                </button>
 
-              {/* Row 2: LIVE Status on Left, LOW Accuracy + Speed in the SAME row on Right */}
-              <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
-                {/* Left: LIVE / OFFLINE Status Badge + Accuracy Pill */}
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className={cn(
-                    "text-[12px] sm:text-[11px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 leading-none shadow-xs",
+                    "text-[11px] sm:text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border flex items-center gap-1.5 shrink-0 leading-none shadow-xs",
                     isLocationLive
                       ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
                       : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/15 text-amber-300 border-amber-500/30")
@@ -2211,7 +2196,7 @@ export const CompassView = () => {
 
                   {location?.accuracy != null && (
                     <span className={cn(
-                      "text-[11px] sm:text-[11px] font-mono font-black px-2 py-1 rounded-lg border shrink-0 leading-none shadow-xs",
+                      "text-[10.5px] sm:text-[11px] font-mono font-black px-1.5 py-0.5 rounded-lg border shrink-0 leading-none shadow-xs",
                       location.accuracy <= 25
                         ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
                         : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
@@ -2220,9 +2205,38 @@ export const CompassView = () => {
                     </span>
                   )}
                 </div>
+              </div>
 
-                {/* Right: Accuracy Badge (LOW) + COG + Speed readout in SAME row as LIVE */}
-                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              {/* Row 2: Dedicated Full-Width DMS Coordinates with 1-Tap Copy (Guaranteed Zero Truncation) */}
+              {!isSimpleMode && (
+                <button
+                  onClick={copyCoordinates}
+                  className={cn(
+                    "w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border font-mono font-bold hover:opacity-85 transition-all text-left shadow-2xs",
+                    palette.isLight ? "bg-[#FAF3E8]/80 border-[#C9A67E]/50 text-[#3E2718]" : "bg-white/5 border-white/10 text-stone-200"
+                  )}
+                  title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0">
+                      GPS
+                    </span>
+                    <span className="text-[11.5px] sm:text-xs font-mono font-black tracking-tight whitespace-nowrap">
+                      {location
+                        ? `N ${toDMS(location.latitude)}   E ${toDMS(location.longitude)}`
+                        : locationLoading
+                          ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
+                          : locationError === 'ip'
+                            ? 'IP LOC'
+                            : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
+                    </span>
+                  </div>
+                  <Copy className="w-3.5 h-3.5 opacity-60 shrink-0 ml-2" />
+                </button>
+              )}
+
+              {/* Row 3: COG + Speed readout */}
+              <div className="w-full flex items-center justify-end gap-1.5 min-w-0">
 
 
                   {location?.gpsHeading != null && (
@@ -2281,7 +2295,6 @@ export const CompassView = () => {
                   </button>
                 </div>
               </div>
-            </div>
 
 
 
