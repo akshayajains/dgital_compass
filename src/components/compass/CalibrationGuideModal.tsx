@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, CheckCircle2, RotateCcw, AlertTriangle, X, ArrowUp, ArrowRight, ArrowDown, ArrowLeft, RefreshCw } from 'lucide-react';
+import { Sparkles, CheckCircle2, RotateCcw, AlertTriangle, X, ArrowUp, ArrowRight, ArrowDown, ArrowLeft, RefreshCw, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
@@ -22,7 +22,6 @@ const RADIUS = 92;
 const VIEWBOX_SIZE = 260;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const TOTAL_SEGMENTS = 36;
-const COMPLETE_THRESHOLD = 75; // 75% coverage completes calibration
 
 export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
   isOpen,
@@ -43,12 +42,12 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
   const [progress, setProgress] = useState<number>(0);
   const [isCalibrated, setIsCalibrated] = useState<boolean>(false);
 
-  // Ball position state (screen coordinates)
+  // Ball position state (SVG screen coordinates)
   const [ballPos, setBallPos] = useState<{ x: number; y: number }>({ x: CX, y: CY });
   const [targetHint, setTargetHint] = useState<{ dir: string; labelHi: string; labelEn: string }>({
     dir: 'up',
-    labelHi: 'फोन आगे झुकाएँ',
-    labelEn: 'Tilt Phone Forward'
+    labelHi: 'फोन आगे / ऊपर झुकाएँ ⬆',
+    labelEn: 'Tilt Phone Forward ⬆'
   });
 
   const completedRef = useRef<boolean>(false);
@@ -56,19 +55,31 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
   const visitedRef = useRef<Set<number>>(new Set());
   const lastHapticTimeRef = useRef<number>(0);
 
+  // Dynamic baseline holding angle (Tare) so the ball sits centered at user's natural posture
+  const baselineRef = useRef<{ pitch: number; roll: number } | null>(null);
+
+  // Reset baseline to current holding angle
+  const handleTareCenter = useCallback(() => {
+    baselineRef.current = { pitch, roll };
+    setBallPos({ x: CX, y: CY });
+    try {
+      Haptics.impact({ style: ImpactStyle.Light });
+    } catch {}
+  }, [pitch, roll]);
+
   // Calculate nearest unvisited sector to guide the user
   const updateGuidance = useCallback((visited: Set<number>) => {
     if (visited.size >= TOTAL_SEGMENTS * 0.75) {
-      setTargetHint({ dir: 'done', labelHi: 'कैलिब्रेशन पूर्ण!', labelEn: 'Calibration Complete!' });
+      setTargetHint({ dir: 'done', labelHi: 'कैलिब्रेशन सफल!', labelEn: 'Calibration Complete!' });
       return;
     }
 
-    // Check which quadrant has the fewest visits:
-    // Top (31..35, 0..4), Right (5..13), Bottom (14..22), Left (23..30)
+    // Quadrant unvisited counts:
+    // Top (32..35, 0..4), Right (5..13), Bottom (14..22), Left (23..31)
     let topCount = 0, rightCount = 0, bottomCount = 0, leftCount = 0;
     for (let i = 0; i < TOTAL_SEGMENTS; i++) {
       if (!visited.has(i)) {
-        if (i >= 31 || i <= 4) topCount++;
+        if (i >= 32 || i <= 4) topCount++;
         else if (i >= 5 && i <= 13) rightCount++;
         else if (i >= 14 && i <= 22) bottomCount++;
         else leftCount++;
@@ -81,45 +92,58 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
     } else if (maxMissing === rightCount) {
       setTargetHint({ dir: 'right', labelHi: 'फोन दाईं ओर झुकाएँ ➔', labelEn: 'Tilt Phone Right ➔' });
     } else if (maxMissing === bottomCount) {
-      setTargetHint({ dir: 'down', labelHi: 'फोन अपनी ओर / नीचे झुकाएँ ⬇', labelEn: 'Tilt Phone Towards You ⬇' });
+      setTargetHint({ dir: 'down', labelHi: 'फोन अपनी ओर / नीचे झुकाएँ ⬇', labelEn: 'Tilt Phone Toward You ⬇' });
     } else {
       setTargetHint({ dir: 'left', labelHi: 'फोन बाईं ओर झुकाएँ ⬅', labelEn: 'Tilt Phone Left ⬅' });
     }
   }, []);
 
-  // Process sensor tilt sample (beta = pitch, gamma = roll)
+  // Process sensor tilt sample
   const ingestSample = useCallback(
-    (beta: number, gamma: number) => {
+    (rawPitch: number, rawRoll: number) => {
       hasSensorRef.current = true;
 
-      // Realistic marble physics:
-      // Phone tilt forward (head down, beta < 0 in Android standard portrait) -> ball rolls UP (-Y)
-      // Phone tilt toward user (head up, beta > 0) -> ball rolls DOWN (+Y)
-      // Phone tilt right (gamma > 0) -> ball rolls RIGHT (+X)
-      // Phone tilt left (gamma < 0) -> ball rolls LEFT (-X)
-      const clampedGamma = Math.max(-30, Math.min(30, gamma));
-      const clampedBeta = Math.max(-30, Math.min(30, beta));
+      // Auto-tare baseline on first valid reading
+      if (baselineRef.current === null) {
+        baselineRef.current = { pitch: rawPitch, roll: rawRoll };
+      }
 
-      const tiltMagnitude = Math.sqrt(clampedGamma * clampedGamma + clampedBeta * clampedBeta);
+      // Relative tilt from user's resting posture
+      const relPitch = rawPitch - baselineRef.current.pitch;
+      const relRoll = rawRoll - baselineRef.current.roll;
+
+      // Realistic marble roll mapping:
+      // When user tilts phone forward (top edge dips down):
+      // In native orientation, pitch decreases relative to baseline -> ball rolls UP towards top (-Y in SVG).
+      // When user tilts phone towards them (top edge rises): ball rolls DOWN (+Y in SVG).
+      // When user tilts phone right (right edge dips down): roll increases -> ball rolls RIGHT (+X in SVG).
+      // When user tilts phone left (left edge dips down): roll decreases -> ball rolls LEFT (-X in SVG).
+      const clampedRoll = Math.max(-25, Math.min(25, relRoll));
+      const clampedPitch = Math.max(-25, Math.min(25, relPitch));
+
+      const tiltMagnitude = Math.sqrt(clampedRoll * clampedRoll + clampedPitch * clampedPitch);
 
       let currentX = CX;
       let currentY = CY;
 
-      if (tiltMagnitude > 1.2) {
-        const normX = clampedGamma / tiltMagnitude;
-        const normY = clampedBeta / tiltMagnitude;
-        // Reach outer groove smoothly when tilted >= 14°
-        const dist = Math.min(RADIUS, (tiltMagnitude / 14) * RADIUS);
+      if (tiltMagnitude > 0.8) {
+        // Roll right (+roll) -> +X; Roll left (-roll) -> -X
+        const normX = clampedRoll / tiltMagnitude;
+        // Tilt forward (-pitch) -> -Y (UP); Tilt back (+pitch) -> +Y (DOWN)
+        const normY = clampedPitch / tiltMagnitude;
+
+        // Reach outer track smoothly when tilted >= 10°
+        const dist = Math.min(RADIUS, (tiltMagnitude / 10) * RADIUS);
         currentX = CX + normX * dist;
         currentY = CY + normY * dist;
       }
 
       setBallPos({ x: currentX, y: currentY });
 
-      // If the ball reaches the outer groove (at least 65% of radius)
+      // Check if ball touches perimeter beads (at least 65% of radius)
       const distFromCenter = Math.sqrt((currentX - CX) * (currentX - CX) + (currentY - CY) * (currentY - CY));
       if (distFromCenter >= RADIUS * 0.65) {
-        // Calculate clock angle: 12 o'clock = 0°, 3 o'clock = 90°, 6 o'clock = 180°, 9 o'clock = 270°
+        // 12 o'clock is -90° in standard Cartesian, maps to 0° clockDeg
         const angleRad = Math.atan2(currentY - CY, currentX - CX);
         const clockDeg = ((angleRad * 180) / Math.PI + 90 + 360) % 360;
         const seg = Math.floor(clockDeg / (360 / TOTAL_SEGMENTS)) % TOTAL_SEGMENTS;
@@ -134,9 +158,9 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
           setProgress(pct);
           updateGuidance(next);
 
-          // Micro-haptic on new bead captured
+          // Micro-haptic tick on each newly captured bead
           const now = Date.now();
-          if (now - lastHapticTimeRef.current > 70) {
+          if (now - lastHapticTimeRef.current > 60) {
             lastHapticTimeRef.current = now;
             try {
               Haptics.impact({ style: ImpactStyle.Light });
@@ -157,7 +181,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
     [onCalibrationComplete, updateGuidance]
   );
 
-  // Drive from props (Native Android Capacitor stream)
+  // Drive from props (Native Android stream from CompassView)
   useEffect(() => {
     if (!isOpen) return;
     if (heading !== null || pitch !== 0 || roll !== 0) {
@@ -165,7 +189,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
     }
   }, [isOpen, heading, pitch, roll, ingestSample]);
 
-  // Orientation listener fallback & simulation for desktop browser
+  // Fallback orientation listener & browser simulation
   useEffect(() => {
     if (!isOpen) {
       setBallPos({ x: CX, y: CY });
@@ -175,6 +199,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
       completedRef.current = false;
       hasSensorRef.current = false;
       visitedRef.current = new Set();
+      baselineRef.current = null;
       return;
     }
 
@@ -184,7 +209,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
     };
     window.addEventListener('deviceorientation', handleOrientation);
 
-    // Desktop/web simulation fallback only if no sensor events arrive
+    // Desktop browser simulation fallback only if no physical sensor events arrive
     let simInterval: ReturnType<typeof setInterval> | null = null;
     let simAngle = 0;
     const timeout = setTimeout(() => {
@@ -194,14 +219,14 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
             if (simInterval) clearInterval(simInterval);
             return;
           }
-          simAngle = (simAngle + 7) % 360;
+          simAngle = (simAngle + 8) % 360;
           const rad = (simAngle * Math.PI) / 180;
-          const simBeta = Math.sin(rad) * 18;
-          const simGamma = Math.cos(rad) * 18;
-          ingestSample(simBeta, simGamma);
-        }, 80);
+          const simPitch = Math.sin(rad) * 16;
+          const simRoll = Math.cos(rad) * 16;
+          ingestSample(simPitch, simRoll);
+        }, 75);
       }
-    }, 2000);
+    }, 1800);
 
     return () => {
       window.removeEventListener('deviceorientation', handleOrientation);
@@ -251,7 +276,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
           </h3>
 
           {/* Mode Tabs: Roll Ball vs Figure-8 */}
-          <div className="flex items-center gap-1 bg-black/5 dark:bg-white/5 p-1 rounded-xl border border-[#C9A67E]/40 mb-3">
+          <div className="flex items-center gap-1 bg-black/5 dark:bg-white/5 p-1 rounded-xl border border-[#C9A67E]/40 mb-2">
             <button
               onClick={() => setActiveTab('roll')}
               className={cn(
@@ -261,7 +286,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                   : "text-[#6E4828] dark:text-stone-400"
               )}
             >
-              {isHi ? '🔘 360° रोल (झुकाएँ)' : '🔘 360° Tilt Roll'}
+              {isHi ? '🔘 360° रोल (Roll Disc)' : '🔘 360° Roll Disc'}
             </button>
             <button
               onClick={() => setActiveTab('figure8')}
@@ -278,32 +303,47 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
 
           {/* TAB 1: 360° Interactive Roll Disc */}
           {activeTab === 'roll' ? (
-            <div className="flex flex-col items-center">
-              {/* Live Target Guidance Pill */}
-              <div className={cn(
-                "px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-2 flex items-center gap-1.5 border transition-all",
-                isCalibrated
-                  ? "bg-emerald-100 text-emerald-900 border-emerald-400 shadow-sm"
-                  : "bg-amber-100 text-amber-900 border-amber-300"
-              )}>
-                {isCalibrated ? (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{isHi ? 'सेंसर 100% सटीक' : 'Sensor 100% Accurate'}</span>
-                  </>
-                ) : (
-                  <>
-                    {targetHint.dir === 'up' && <ArrowUp className="w-3.5 h-3.5 text-amber-700 animate-bounce" />}
-                    {targetHint.dir === 'right' && <ArrowRight className="w-3.5 h-3.5 text-amber-700 animate-bounce" />}
-                    {targetHint.dir === 'down' && <ArrowDown className="w-3.5 h-3.5 text-amber-700 animate-bounce" />}
-                    {targetHint.dir === 'left' && <ArrowLeft className="w-3.5 h-3.5 text-amber-700 animate-bounce" />}
-                    <span>{isHi ? targetHint.labelHi : targetHint.labelEn}</span>
-                  </>
-                )}
+            <div className="flex flex-col items-center w-full">
+              {/* Guidance Row: Direction Hint + Tare Center Button */}
+              <div className="flex items-center justify-between w-full max-w-[250px] gap-2 mb-1.5">
+                <div className={cn(
+                  "px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider flex items-center gap-1 border transition-all truncate",
+                  isCalibrated
+                    ? "bg-emerald-100 text-emerald-900 border-emerald-400 shadow-sm"
+                    : "bg-amber-100 text-amber-900 border-amber-300"
+                )}>
+                  {isCalibrated ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>{isHi ? 'सेंसर सटीक' : 'Accurate'}</span>
+                    </>
+                  ) : (
+                    <>
+                      {targetHint.dir === 'up' && <ArrowUp className="w-3.5 h-3.5 text-amber-700 animate-bounce shrink-0" />}
+                      {targetHint.dir === 'right' && <ArrowRight className="w-3.5 h-3.5 text-amber-700 animate-bounce shrink-0" />}
+                      {targetHint.dir === 'down' && <ArrowDown className="w-3.5 h-3.5 text-amber-700 animate-bounce shrink-0" />}
+                      {targetHint.dir === 'left' && <ArrowLeft className="w-3.5 h-3.5 text-amber-700 animate-bounce shrink-0" />}
+                      <span className="truncate">{isHi ? targetHint.labelHi : targetHint.labelEn}</span>
+                    </>
+                  )}
+                </div>
+
+                {/* 1-Tap Tare / Reset Center */}
+                <button
+                  onClick={handleTareCenter}
+                  title={isHi ? 'गेंद को केंद्र में सेट करें' : 'Tare ball to center at current tilt'}
+                  className={cn(
+                    "px-2 py-1 rounded-full border text-[10.5px] font-bold flex items-center gap-1 shrink-0 transition-all active:scale-90",
+                    isLight ? "bg-[#F0E4D2] text-[#5C3818] border-[#C9A67E]" : "bg-white/10 text-stone-200 border-white/15"
+                  )}
+                >
+                  <Target className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                  <span>{isHi ? 'केंद्र' : 'Zero'}</span>
+                </button>
               </div>
 
               {/* Rolling Ball Arena */}
-              <div className="relative my-2 flex items-center justify-center" style={{ width: 230, height: 230 }}>
+              <div className="relative my-1 flex items-center justify-center" style={{ width: 230, height: 230 }}>
                 <svg
                   viewBox={'0 0 ' + VIEWBOX_SIZE + ' ' + VIEWBOX_SIZE}
                   width={230}
@@ -380,9 +420,9 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                         key={i}
                         cx={bx}
                         cy={by}
-                        r={isVisited ? 4.5 : 2}
+                        r={isVisited ? 4.5 : 2.5}
                         fill={isVisited ? (isCalibrated ? '#10B981' : '#F59E0B') : (isLight ? '#C9A67E' : '#5C3818')}
-                        opacity={isVisited ? 1 : 0.4}
+                        opacity={isVisited ? 1 : 0.45}
                         style={{ transition: 'r 0.15s ease, fill 0.2s ease' }}
                       />
                     );
@@ -420,7 +460,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                     {isCalibrated ? (isHi ? '✓ पूर्ण' : 'DONE') : (isHi ? 'कवर' : 'COVERED')}
                   </text>
 
-                  {/* The Rolling Marble (Physics-Aligned to Phone Movement) */}
+                  {/* The Rolling Marble (Physics-Aligned to User Movement) */}
                   <circle
                     cx={ballPos.x}
                     cy={ballPos.y}

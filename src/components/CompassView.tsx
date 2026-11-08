@@ -1416,6 +1416,29 @@ export const CompassView = () => {
               <Palette className="w-3 h-3" />
               {language === 'hi' ? 'कंपास थीम' : 'COMPASS THEME'}
             </span>
+
+            {/* Quick Calibrate Badge — Always visible directly above dial on phone screen */}
+            <button
+              onClick={() => {
+                setShowCalibrationModal(true);
+                triggerHapticFeedback(ImpactStyle.Light);
+              }}
+              className={cn(
+                "flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl text-[11px] font-black uppercase tracking-wider border shadow-xs transition-all active:scale-95",
+                isMagneticInterference || (compassAccuracy != null && compassAccuracy > 25)
+                  ? "bg-rose-500 text-white border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse"
+                  : palette.isLight
+                  ? "bg-gradient-to-r from-amber-100 to-amber-200/90 text-amber-950 border-amber-400/80 hover:bg-amber-200"
+                  : "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
+              )}
+              title={language === 'hi' ? 'सेंसर कैलिब्रेशन (8-आकार गति)' : 'Sensor Calibration'}
+            >
+              <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>{language === 'hi' ? 'कैलिब्रेट' : 'CALIBRATE'}</span>
+              <span className="font-mono text-[10px] opacity-80">
+                {compassAccuracy != null ? `±${Math.round(compassAccuracy)}°` : '360°'}
+              </span>
+            </button>
           </div>
 
           {/* Horizontal Theme Pill Chips */}
