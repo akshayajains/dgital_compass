@@ -3314,7 +3314,7 @@ export const CompassView = () => {
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.17.0 (Build 61)</span>
+                  <span className="font-mono">v5.17.1 (Build 62)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>
