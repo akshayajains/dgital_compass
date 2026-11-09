@@ -56,9 +56,13 @@ export const SmartReviewModal: React.FC<SmartReviewModalProps> = ({
     if (selectedStars >= 4) {
       // Direct to Play Store
       try {
-        window.location.href = PLAY_STORE_MARKET_URI;
+        window.open(PLAY_STORE_MARKET_URI, '_system');
       } catch {
-        window.open(PLAY_STORE_URL, '_blank');
+        try {
+          window.open(PLAY_STORE_URL, '_system');
+        } catch {
+          window.location.href = PLAY_STORE_URL;
+        }
       }
       toast.success(isHi ? 'Play Store पर समीक्षा के लिए धन्यवाद! 🌟' : 'Thank you for your rating on Play Store! 🌟');
       onClose();

@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Share } from '@capacitor/share';
+import { Capacitor } from '@capacitor/core';
 import { getAppThemePalette } from '@/lib/themePalettes';
 import { CompassStyleId } from '@/types/compass';
 import { VastuCertificateModal } from './VastuCertificateModal';
@@ -351,12 +353,22 @@ export const VastuAuditScorecard: React.FC<VastuAuditScorecardProps> = ({
         const symbol = r.status === 'auspicious' ? '✅' : r.status === 'dosha' ? '⚠️' : '🔹';
         const dirName = r.selectedDir ? (isHi ? DIRECTION_LABELS[r.selectedDir]?.hi : DIRECTION_LABELS[r.selectedDir]?.en) : (isHi ? 'सेट नहीं' : 'Not set');
         return `${symbol} ${isHi ? r.nameHi : r.nameEn}: ${dirName} (${r.status.toUpperCase()})`;
-      })
+      }),
+      `\n━━━━━━━━━━━━━━━━━━`,
+      `🧭 ${isHi ? '100% ऑफ़लाइन वैदिक वास्तु व दिशा सूचक ऐप डाउनलोड करें:' : 'Download 100% Offline Digital Vastu Compass App:'}`,
+      `https://play.google.com/store/apps/details?id=com.spiritual.compass`
     ];
     const text = lines.join('\n');
 
     try {
-      if (navigator.share) {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({
+          title: isHi ? 'वास्तु ऑडिट रिपोर्ट' : 'Vastu Audit Report',
+          text,
+          url: 'https://play.google.com/store/apps/details?id=com.spiritual.compass',
+          dialogTitle: isHi ? 'वास्तु रिपोर्ट शेयर करें' : 'Share Vastu Report'
+        });
+      } else if (navigator.share) {
         await navigator.share({
           title: isHi ? 'वास्तु ऑडिट रिपोर्ट' : 'Vastu Audit Report',
           text

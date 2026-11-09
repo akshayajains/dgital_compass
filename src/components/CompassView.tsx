@@ -43,6 +43,7 @@ import {
   VolumeX,
   ShieldCheck,
   Heart,
+  Smartphone,
 } from 'lucide-react';
 import { useSunTimes } from '@/hooks/useSunTimes';
 import SunCalc from 'suncalc';
@@ -80,6 +81,7 @@ const FeatureExplorerModal = React.lazy(() => import('@/components/compass/Featu
 const PersonalLuckyDirectionModal = React.lazy(() => import('@/components/vastu/PersonalLuckyDirectionModal').then(m => ({ default: m.PersonalLuckyDirectionModal })));
 const SmartReviewModal = React.lazy(() => import('@/components/common/SmartReviewModal').then(m => ({ default: m.SmartReviewModal })));
 const PrivacyPromiseModal = React.lazy(() => import('@/components/common/PrivacyPromiseModal').then(m => ({ default: m.PrivacyPromiseModal })));
+const WidgetGuideModal = React.lazy(() => import('@/components/common/WidgetGuideModal').then(m => ({ default: m.WidgetGuideModal })));
 import { DailyMuhuratCard } from '@/components/compass/DailyMuhuratCard';
 import type { WeatherData } from '@/components/compass/WeatherModal';
 
@@ -160,6 +162,7 @@ export const CompassView = () => {
   });
   const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
   const [showOfflinePrivacyModal, setShowOfflinePrivacyModal] = useState<boolean>(false);
+  const [showWidgetGuideModal, setShowWidgetGuideModal] = useState<boolean>(false);
   const lastCardinalSoundTimeRef = useRef<number>(0);
   const lastCardinalSnapTimeRef = useRef<number>(0);
   const userInteractedRef = useRef<boolean>(false);
@@ -201,6 +204,22 @@ export const CompassView = () => {
       cleanupPromise = App.addListener('backButton', ({ canGoBack }) => {
         if (selectedPadaModal !== null) {
           setSelectedPadaModal(null);
+          return;
+        }
+        if (showWidgetGuideModal) {
+          setShowWidgetGuideModal(false);
+          return;
+        }
+        if (showOfflinePrivacyModal) {
+          setShowOfflinePrivacyModal(false);
+          return;
+        }
+        if (showReviewModal) {
+          setShowReviewModal(false);
+          return;
+        }
+        if (showSettings) {
+          setShowSettings(false);
           return;
         }
         if (showFeatureExplorer) {
@@ -252,6 +271,11 @@ export const CompassView = () => {
     };
   }, [
     selectedPadaModal,
+    showWidgetGuideModal,
+    showOfflinePrivacyModal,
+    showReviewModal,
+    showSettings,
+    showFeatureExplorer,
     showWeatherModal,
     showSensorsModal,
     showCalibrationModal,
@@ -1249,6 +1273,37 @@ export const CompassView = () => {
     }
   };
 
+  // 1-Tap App Referral Share for WhatsApp & Social
+  const handleShareApp = async () => {
+    triggerHapticFeedback(ImpactStyle.Medium);
+    const shareText = language === 'hi'
+      ? `🧭 *डिजिटल कंपास व वैदिक वास्तु (Digital Compass & Vastu Suite)*\n\n✅ 100% ऑफ़लाइन — बिना इंटरनेट चलता है\n✅ 16 दिशाएं, 32 देवता पद व वैदिक वास्तु चक्र\n✅ दैनिक शुभ चौघड़िया व राहु काल समय\n✅ घर / ऑफिस वास्तु ऑडिट व सर्टिफिकेट\n\n📥 अभी गूगल प्ले स्टोर से डाउनलोड करें:\nhttps://play.google.com/store/apps/details?id=com.spiritual.compass`
+      : `🧭 *Digital Compass & Vedic Vastu Suite*\n\n✅ 100% Offline — Works without Internet\n✅ 16 Vastu Zones, 32 Devta Padas & Mandala\n✅ Daily Auspicious Choghadiya & Rahu Kaal\n✅ Complete Home Vastu Audit & Certificate\n\n📥 Download now on Google Play Store:\nhttps://play.google.com/store/apps/details?id=com.spiritual.compass`;
+
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({
+          title: 'Digital Compass & Vastu Suite',
+          text: shareText,
+          url: 'https://play.google.com/store/apps/details?id=com.spiritual.compass',
+          dialogTitle: language === 'hi' ? 'ऐप साझा करें' : 'Share App'
+        });
+      } else if (navigator.share) {
+        await navigator.share({
+          title: 'Digital Compass & Vastu Suite',
+          text: shareText
+        });
+      } else {
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, '_blank');
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        toast.success(language === 'hi' ? 'ऐप लिंक कॉपी हो गया!' : 'App link copied to clipboard!');
+      } catch {}
+    }
+  };
+
   // Dedicated share button — always prefers the native share sheet
   const shareCoordinates = async () => {
     triggerHapticFeedback();
@@ -2184,11 +2239,11 @@ export const CompassView = () => {
             )}
 
             {/* GPS Location & Coordinates: 
-                Row 1 = City on Left, LIVE Status + ±Accuracy on Right
+                Row 1 = City & State on Left, LIVE Status on Right
                 Row 2 = Dedicated Full-Width DMS Coordinates (Never truncates) with 1-Tap Copy
-                Row 3 = COG / Speed readout */}
+                Row 3 = GPS Accuracy Badge on Left, COG / Speed readout on Right */}
             <div className={cn("w-full flex flex-col gap-2 text-sm pt-2 border-t", palette.pillBorder)}>
-              {/* Row 1: City & State + Live Badge + Accuracy Pill */}
+              {/* Row 1: City & State + Live Badge */}
               <div className="w-full flex items-center justify-between gap-2 min-w-0">
                 <button
                   onClick={copyCoordinates}
@@ -2216,17 +2271,6 @@ export const CompassView = () => {
                     )} />
                     <span>{isLocationLive ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'ऑफ़लाइन' : 'OFFLINE')}</span>
                   </span>
-
-                  {location?.accuracy != null && (
-                    <span className={cn(
-                      "text-[10.5px] sm:text-[11px] font-mono font-black px-1.5 py-0.5 rounded-lg border shrink-0 leading-none shadow-xs",
-                      location.accuracy <= 25
-                        ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                        : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
-                    )}>
-                      ±{Math.round(location.accuracy)}m
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -2258,8 +2302,22 @@ export const CompassView = () => {
                 </button>
               )}
 
-              {/* Row 3: COG + Speed readout */}
-              <div className="w-full flex items-center justify-end gap-1.5 min-w-0">
+              {/* Row 3: GPS Accuracy on Left + COG & Speed readout on Right */}
+              <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
+                {/* Left: Accuracy Pill */}
+                {location?.accuracy != null ? (
+                  <span className={cn(
+                    "text-[10.5px] sm:text-[11px] font-mono font-black px-1.5 py-0.5 rounded-lg border shrink-0 leading-none shadow-xs",
+                    location.accuracy <= 25
+                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                      : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                  )}>
+                    ±{Math.round(location.accuracy)}m
+                  </span>
+                ) : <div />}
+
+                {/* Right: COG + Speed readout */}
+                <div className="flex items-center gap-1.5 shrink-0">
 
 
                   {location?.gpsHeading != null && (
@@ -2318,6 +2376,7 @@ export const CompassView = () => {
                   </button>
                 </div>
               </div>
+            </div>
 
 
 
@@ -3200,12 +3259,62 @@ export const CompassView = () => {
                   </button>
                 </div>
 
+                {/* Home Screen Widget Guidance Button */}
+                <div className={cn(
+                  "flex items-center justify-between text-xs font-bold pt-2 border-t",
+                  theme === 'light' ? "border-stone-200/60" : "border-white/5"
+                )}>
+                  <span className="flex items-center gap-2">
+                    <Smartphone className="w-4 h-4 text-amber-500" />
+                    <span>{language === 'hi' ? 'होम स्क्रीन विजेट' : 'Home Screen Widget'}</span>
+                  </span>
+                  <button
+                    onClick={() => {
+                      triggerHapticFeedback();
+                      setShowWidgetGuideModal(true);
+                    }}
+                    className={cn(
+                      "px-3 py-1 rounded-xl text-[12px] font-black uppercase border transition-all",
+                      theme === 'light'
+                        ? "bg-amber-100 text-amber-900 border-amber-400 hover:bg-amber-200"
+                        : "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                    )}
+                  >
+                    {language === 'hi' ? 'जोड़ें' : 'Add'}
+                  </button>
+                </div>
+
+                {/* Share App with Friends & Family Button */}
+                <div className={cn(
+                  "flex items-center justify-between text-xs font-bold pt-2 border-t",
+                  theme === 'light' ? "border-stone-200/60" : "border-white/5"
+                )}>
+                  <span className="flex items-center gap-2">
+                    <Share2 className="w-4 h-4 text-emerald-500" />
+                    <span>{language === 'hi' ? 'मित्रों से साझा करें' : 'Share with Friends'}</span>
+                  </span>
+                  <button
+                    onClick={() => {
+                      setShowSettings(false);
+                      handleShareApp();
+                    }}
+                    className={cn(
+                      "px-3 py-1 rounded-xl text-[12px] font-black uppercase border transition-all",
+                      theme === 'light'
+                        ? "bg-emerald-100 text-emerald-900 border-emerald-400 hover:bg-emerald-200"
+                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    )}
+                  >
+                    {language === 'hi' ? 'शेयर' : 'Share'}
+                  </button>
+                </div>
+
                 {/* App Version & Certified Precision Info */}
                 <div className={cn(
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.16.0 (Build 60)</span>
+                  <span className="font-mono">v5.17.0 (Build 61)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>
@@ -3246,6 +3355,13 @@ export const CompassView = () => {
             onCalibrationComplete={() => {
               smoothedVectorRef.current = null;
               triggerHapticFeedback(ImpactStyle.Heavy);
+              try {
+                const hasRated = localStorage.getItem('com.spiritual.compass.has_rated');
+                const dismissedUntil = parseInt(localStorage.getItem('com.spiritual.compass.rating_dismissed_until') || '0', 10);
+                if (!hasRated && Date.now() > dismissedUntil) {
+                  setTimeout(() => setShowReviewModal(true), 1200);
+                }
+              } catch {}
             }}
           />
         </React.Suspense>
@@ -3365,6 +3481,18 @@ export const CompassView = () => {
           <PrivacyPromiseModal
             isOpen={showOfflinePrivacyModal}
             onClose={() => setShowOfflinePrivacyModal(false)}
+            language={language === 'hi' ? 'hi' : 'en'}
+            onHaptic={triggerHapticFeedback}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Home Screen Widget Guide Modal */}
+      {showWidgetGuideModal && (
+        <React.Suspense fallback={null}>
+          <WidgetGuideModal
+            isOpen={showWidgetGuideModal}
+            onClose={() => setShowWidgetGuideModal(false)}
             language={language === 'hi' ? 'hi' : 'en'}
             onHaptic={triggerHapticFeedback}
           />

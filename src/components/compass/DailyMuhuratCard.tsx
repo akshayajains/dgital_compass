@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Clock, AlertTriangle, CheckCircle, Bell, ChevronDown, ChevronUp, Sun, Sparkles } from 'lucide-react';
+import { Clock, AlertTriangle, CheckCircle, Bell, ChevronDown, ChevronUp, Sun, Sparkles, Share2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getChoghadiyaData, ChoghadiyaSlot } from '@/lib/choghadiya';
 import { calculatePanchang } from '@/lib/panchang';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Share } from '@capacitor/share';
+import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
 
 interface DailyMuhuratCardProps {
@@ -75,6 +77,42 @@ export const DailyMuhuratCard: React.FC<DailyMuhuratCardProps> = ({
     }
   };
 
+  // 1-Tap Daily Muhurat Viral WhatsApp Share
+  const handleWhatsAppShareMuhurat = async () => {
+    triggerHaptic(ImpactStyle.Medium);
+    const dateStr = now.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+    
+    const text = isHi
+      ? `🪔 *आज का चौघड़िया व शुभ मुहूर्त*\n📅 ${dateStr}\n\n✨ *वर्तमान चौघड़िया:* ${currentSlot.nameHi} (${currentSlot.startTime} - ${currentSlot.endTime})\n★ ${currentSlot.effectHi}\n\n⚠️ *राहु काल (वर्जित):* ${panchang.rahuKalStart} - ${panchang.rahuKalEnd}\n🌟 *अभिजीत (विजय मुहूर्त):* ${panchang.abhijitStart} - ${panchang.abhijitEnd}\n\n🧭 *100% ऑफ़लाइन वैदिक वास्तु व दिशा सूचक ऐप डाउनलोड करें:*\nhttps://play.google.com/store/apps/details?id=com.spiritual.compass`
+      : `🪔 *Today's Choghadiya & Auspicious Muhurat*\n📅 ${dateStr}\n\n✨ *Current Muhurat:* ${currentSlot.name} (${currentSlot.startTime} - ${currentSlot.endTime})\n★ ${currentSlot.effect}\n\n⚠️ *Rahu Kaal (Avoid):* ${panchang.rahuKalStart} - ${panchang.rahuKalEnd}\n🌟 *Abhijit Muhurta:* ${panchang.abhijitStart} - ${panchang.abhijitEnd}\n\n🧭 *Download 100% Offline Digital Vastu Compass App:*\nhttps://play.google.com/store/apps/details?id=com.spiritual.compass`;
+
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({
+          title: isHi ? 'दैनिक चौघड़िया व शुभ मुहूर्त' : 'Daily Choghadiya & Muhurat',
+          text,
+          url: 'https://play.google.com/store/apps/details?id=com.spiritual.compass',
+          dialogTitle: isHi ? 'चौघड़िया मुहूर्त शेयर करें' : 'Share Daily Muhurat'
+        });
+      } else if (navigator.share) {
+        await navigator.share({
+          title: isHi ? 'दैनिक चौघड़िया व शुभ मुहूर्त' : 'Daily Choghadiya & Muhurat',
+          text
+        });
+      } else {
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+      }
+      toast.success(isHi ? 'मुहूर्त विवरण साझा किया गया!' : 'Muhurat details shared!');
+    } catch {
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    }
+  };
+
   const slotBg = currentSlot.type === 'good'
     ? (isLight ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200')
     : currentSlot.type === 'avoid'
@@ -124,20 +162,34 @@ export const DailyMuhuratCard: React.FC<DailyMuhuratCardProps> = ({
           </div>
         </div>
 
-        {/* Bell Toggle */}
-        <button
-          onClick={handleToggleNotification}
-          className={cn(
-            "p-2 rounded-xl border transition-all active:scale-95",
-            notificationEnabled
-              ? "bg-amber-500 text-stone-950 border-amber-600 shadow-sm"
-              : isLight ? "bg-white/80 border-[#C9A67E]/50 text-[#8B5A2B]" : "bg-white/5 border-white/10 text-stone-400"
-          )}
-          title={isHi ? 'दैनिक सूचना टॉगल करें' : 'Toggle Daily Alert'}
-          aria-label="Daily Muhurat Notification"
-        >
-          <Bell className="w-3.5 h-3.5" />
-        </button>
+        {/* Action Controls: Share & Bell Alert */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={handleWhatsAppShareMuhurat}
+            className={cn(
+              "p-2 rounded-xl border transition-all active:scale-95 shadow-2xs",
+              isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+            )}
+            title={isHi ? 'व्हाट्सएप पर मुहूर्त शेयर करें' : 'Share Daily Muhurat on WhatsApp'}
+            aria-label="Share Daily Muhurat"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={handleToggleNotification}
+            className={cn(
+              "p-2 rounded-xl border transition-all active:scale-95",
+              notificationEnabled
+                ? "bg-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                : isLight ? "bg-white/80 border-[#C9A67E]/50 text-[#8B5A2B]" : "bg-white/5 border-white/10 text-stone-400"
+            )}
+            title={isHi ? 'दैनिक सूचना टॉगल करें' : 'Toggle Daily Alert'}
+            aria-label="Daily Muhurat Notification"
+          >
+            <Bell className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Primary Insight Description */}
@@ -181,6 +233,20 @@ export const DailyMuhuratCard: React.FC<DailyMuhuratCardProps> = ({
           </span>
         </div>
       </div>
+
+      {/* 1-Tap Daily Muhurat WhatsApp Status Share Button */}
+      <button
+        onClick={handleWhatsAppShareMuhurat}
+        className={cn(
+          "w-full py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-black uppercase tracking-wider transition-all active:scale-[0.98] shadow-2xs mb-1",
+          isLight
+            ? "bg-gradient-to-r from-emerald-100 via-teal-100 to-emerald-100 text-emerald-950 border-emerald-300 hover:bg-emerald-200"
+            : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
+        )}
+      >
+        <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+        <span>{isHi ? '📲 आज का चौघड़िया व्हाट्सएप शेयर' : '📲 Share Muhurat on WhatsApp'}</span>
+      </button>
 
       {/* Accordion Expand / Collapse for full day slots */}
       <button
