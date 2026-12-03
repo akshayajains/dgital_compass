@@ -3,11 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, X, RotateCw, ZoomIn, Eye, Sparkles, Check, Download, Layers, Compass } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { PiPCompassWidget } from './PiPCompassWidget';
 
 interface FloorPlanOverlayModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentHeading: number | null;
+  pitch?: number;
+  roll?: number;
   language: string;
   theme: string;
 }
@@ -16,6 +19,8 @@ export const FloorPlanOverlayModal = ({
   isOpen,
   onClose,
   currentHeading,
+  pitch = 0,
+  roll = 0,
   language,
   theme,
 }: FloorPlanOverlayModalProps) => {
@@ -111,6 +116,16 @@ export const FloorPlanOverlayModal = ({
 
           {/* Center Interactive Canvas View */}
           <div className={cn("flex-1 relative overflow-hidden flex items-center justify-center p-2", theme === 'light' ? "bg-stone-200" : "bg-stone-950")}>
+            {/* Picture-in-Picture Live Compass & Flatness Guard */}
+            <PiPCompassWidget
+              heading={currentHeading}
+              pitch={pitch}
+              roll={roll}
+              language={language}
+              mode="flat"
+              className="absolute bottom-3 right-3 z-30"
+            />
+
             {imageSrc ? (
               <div
                 className="relative w-full h-full max-h-[420px] flex items-center justify-center overflow-hidden rounded-2xl border border-white/10"

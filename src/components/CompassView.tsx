@@ -165,6 +165,7 @@ export const CompassView = () => {
   const [showWidgetGuideModal, setShowWidgetGuideModal] = useState<boolean>(false);
   const lastCardinalSoundTimeRef = useRef<number>(0);
   const lastCardinalSnapTimeRef = useRef<number>(0);
+  const lastCardinalSnapAngleRef = useRef<number | null>(null);
   const userInteractedRef = useRef<boolean>(false);
 
   // Screen Keep-Awake WakeLock Integration
@@ -823,12 +824,16 @@ export const CompassView = () => {
           ? Math.min(0.20, Math.max(0.08, deltaDeg * 0.02))
           : Math.min(0.45, Math.max(0.16, deltaDeg * 0.05));
 
-        smoothedVectorRef.current = {
-          x: smoothedVectorRef.current.x + (targetVec.x - smoothedVectorRef.current.x) * factor,
-          y: smoothedVectorRef.current.y + (targetVec.y - smoothedVectorRef.current.y) * factor
-        };
+        let nx = smoothedVectorRef.current.x + (targetVec.x - smoothedVectorRef.current.x) * factor;
+        let ny = smoothedVectorRef.current.y + (targetVec.y - smoothedVectorRef.current.y) * factor;
+        const len = Math.hypot(nx, ny);
+        if (len > 1e-6) {
+          nx /= len;
+          ny /= len;
+        }
+        smoothedVectorRef.current = { x: nx, y: ny };
 
-        const smoothedRad = Math.atan2(smoothedVectorRef.current.x, smoothedVectorRef.current.y);
+        const smoothedRad = Math.atan2(nx, ny);
         const finalHeading = (smoothedRad * (180 / Math.PI) + 360) % 360;
         setHeading(finalHeading);
       }
@@ -851,21 +856,15 @@ export const CompassView = () => {
     }
 
     if (!isNaN(nativePitch)) {
-      const diffBeta = Math.abs(nativePitch - smoothedPitchRef.current);
-      if (diffBeta >= 0.15) {
-        smoothedPitchRef.current += (nativePitch - smoothedPitchRef.current) * 0.28;
-        const nextPitch = Math.abs(smoothedPitchRef.current) < 0.08 ? 0 : Math.round(smoothedPitchRef.current * 10) / 10;
-        setPitch(nextPitch);
-      }
+      smoothedPitchRef.current += (nativePitch - smoothedPitchRef.current) * 0.28;
+      const nextPitch = Math.abs(smoothedPitchRef.current) < 0.05 ? 0 : Math.round(smoothedPitchRef.current * 10) / 10;
+      setPitch(prev => (prev === nextPitch ? prev : nextPitch));
     }
 
     if (!isNaN(nativeRoll)) {
-      const diffGamma = Math.abs(nativeRoll - smoothedRollRef.current);
-      if (diffGamma >= 0.15) {
-        smoothedRollRef.current += (nativeRoll - smoothedRollRef.current) * 0.28;
-        const nextRoll = Math.abs(smoothedRollRef.current) < 0.08 ? 0 : Math.round(smoothedRollRef.current * 10) / 10;
-        setRoll(nextRoll);
-      }
+      smoothedRollRef.current += (nativeRoll - smoothedRollRef.current) * 0.28;
+      const nextRoll = Math.abs(smoothedRollRef.current) < 0.05 ? 0 : Math.round(smoothedRollRef.current * 10) / 10;
+      setRoll(prev => (prev === nextRoll ? prev : nextRoll));
     }
 
     if (nativeFlux > 0) {
@@ -975,18 +974,14 @@ export const CompassView = () => {
     if (!isAbsolute && usingAbsoluteRef.current) return;
 
     if (event.beta !== null && event.beta !== undefined) {
-      const diffBeta = Math.abs(event.beta - smoothedPitchRef.current);
-      if (diffBeta >= 0.15) {
-        smoothedPitchRef.current += (event.beta - smoothedPitchRef.current) * 0.25;
-        setPitch(Math.abs(smoothedPitchRef.current) < 0.08 ? 0 : Math.round(smoothedPitchRef.current * 10) / 10);
-      }
+      smoothedPitchRef.current += (event.beta - smoothedPitchRef.current) * 0.25;
+      const nextPitch = Math.abs(smoothedPitchRef.current) < 0.05 ? 0 : Math.round(smoothedPitchRef.current * 10) / 10;
+      setPitch(prev => (prev === nextPitch ? prev : nextPitch));
     }
     if (event.gamma !== null && event.gamma !== undefined) {
-      const diffGamma = Math.abs(event.gamma - smoothedRollRef.current);
-      if (diffGamma >= 0.15) {
-        smoothedRollRef.current += (event.gamma - smoothedRollRef.current) * 0.25;
-        setRoll(Math.abs(smoothedRollRef.current) < 0.08 ? 0 : Math.round(smoothedRollRef.current * 10) / 10);
-      }
+      smoothedRollRef.current += (event.gamma - smoothedRollRef.current) * 0.25;
+      const nextRoll = Math.abs(smoothedRollRef.current) < 0.05 ? 0 : Math.round(smoothedRollRef.current * 10) / 10;
+      setRoll(prev => (prev === nextRoll ? prev : nextRoll));
     }
   };
   handleOrientationRef.current = handleOrientation;
@@ -1144,14 +1139,23 @@ export const CompassView = () => {
         lastSpokenCardinalIndexRef.current = -1;
       }
 
-      // Micro Cardinal Snap Haptic on exact North (0°), East (90°), South (180°), West (270°)
-      const isCardinalSnap = CARDINAL_SNAP_ANGLES.some(a => {
+      // Micro Cardinal Snap Haptic on exact North (0°), East (90°), South (180°), West (270°) with hysteresis (enter <= 0.6°, exit > 1.8°)
+      const matchedSnapAngle = CARDINAL_SNAP_ANGLES.find(a => {
         const d = Math.abs(norm - a);
         return d <= 0.6 || Math.abs(d - 360) <= 0.6;
       });
-      if (isCardinalSnap && Date.now() - lastCardinalSnapTimeRef.current > 1200) {
-        lastCardinalSnapTimeRef.current = Date.now();
-        triggerHapticFeedback(ImpactStyle.Light);
+      if (matchedSnapAngle !== undefined) {
+        if (lastCardinalSnapAngleRef.current !== matchedSnapAngle && Date.now() - lastCardinalSnapTimeRef.current > 1200) {
+          lastCardinalSnapAngleRef.current = matchedSnapAngle;
+          lastCardinalSnapTimeRef.current = Date.now();
+          triggerHapticFeedback(ImpactStyle.Light);
+        }
+      } else if (lastCardinalSnapAngleRef.current !== null) {
+        const exitDist = Math.abs(norm - lastCardinalSnapAngleRef.current);
+        const wrappedExitDist = Math.min(exitDist, Math.abs(exitDist - 360));
+        if (wrappedExitDist > 1.8) {
+          lastCardinalSnapAngleRef.current = null;
+        }
       }
 
       // Settle deadband at 0.22° to prevent spinning continuous 60fps rAF loop when phone is stationary
@@ -3314,7 +3318,7 @@ export const CompassView = () => {
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.17.1 (Build 62)</span>
+                  <span className="font-mono">v5.18.0 (Build 63)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>

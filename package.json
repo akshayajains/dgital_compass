@@ -1,7 +1,7 @@
 {
   "name": "digital-compass",
   "private": true,
-  "version": "5.17.1",
+  "version": "5.18.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 8081",
@@ -15,6 +15,7 @@
     "@capacitor/app": "^8.0.1",
     "@capacitor/cli": "^8.0.0",
     "@capacitor/core": "^8.0.0",
+    "@capacitor/filesystem": "^8.1.6",
     "@capacitor/geolocation": "^8.0.0",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/share": "^8.0.0",
@@ -24,6 +25,7 @@
     "next-themes": "^0.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
     "sonner": "^1.7.4",
     "suncalc": "^1.9.0",
     "tailwind-merge": "^2.6.0",

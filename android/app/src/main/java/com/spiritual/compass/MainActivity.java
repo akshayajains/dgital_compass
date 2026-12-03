@@ -208,8 +208,8 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
         float gravX = screenMatrix[6];
         if (Math.abs(gravY) > 0.92f) { // Vertical / wall alignment (> 67° upright plumb line)
             latestPitch = rawPitch;
-            // Compute roll directly from lateral gravity component to eliminate ±90° wild gimbal-lock oscillation
-            latestRoll = (float) Math.toDegrees(Math.atan2(gravX, Math.abs(gravY)));
+            // Compute roll directly from lateral gravity component (-gravX matches getOrientation roll sign) to eliminate ±90° gimbal-lock oscillation
+            latestRoll = (float) Math.toDegrees(Math.atan2(-gravX, Math.abs(gravY)));
         } else {
             latestPitch = rawPitch;
             latestRoll = rawRoll;

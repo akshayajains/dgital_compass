@@ -6,11 +6,14 @@ import { toast } from 'sonner';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
+import { PiPCompassWidget } from './PiPCompassWidget';
 
 interface ARVastuScannerProps {
   isOpen: boolean;
   onClose: () => void;
   heading: number | null;
+  pitch?: number;
+  roll?: number;
   directionName: string;
   selectedRoom: string;
   language: string;
@@ -132,6 +135,8 @@ export const ARVastuScanner = ({
   isOpen,
   onClose,
   heading,
+  pitch = 0,
+  roll = 0,
   directionName,
   selectedRoom,
   language,
@@ -451,6 +456,16 @@ export const ARVastuScanner = ({
 
       {/* Center Holographic Reticle & Vastu Status */}
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center pointer-events-none p-4">
+        {/* Picture-in-Picture Live Compass & Upright Level Guard */}
+        <PiPCompassWidget
+          heading={curDeg}
+          pitch={pitch}
+          roll={roll}
+          language={language}
+          mode="upright"
+          className="absolute top-2 right-3 z-20"
+        />
+
         {/* Holographic Target Rings */}
         <div className="relative w-64 h-64 flex items-center justify-center">
           <div className={cn(

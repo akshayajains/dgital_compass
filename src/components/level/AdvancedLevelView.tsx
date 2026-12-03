@@ -70,8 +70,8 @@ export const AdvancedLevelView: React.FC<Props> = ({
   const isHi = language === 'hi';
   const t = translations[language] || translations.en;
 
-  // View mode: Bullseye 2D circular surface vs Dual Tubular Spirit Vials
-  const [subMode, setSubMode] = useState<'bullseye' | 'vials'>('bullseye');
+  // View mode: Bullseye 2D circular surface vs Dual Tubular Spirit Vials vs Edge / Vertical Plumb
+  const [subMode, setSubMode] = useState<'bullseye' | 'vials' | 'plumb'>('bullseye');
 
   // Freeze / Lock reading
   const [isLocked, setIsLocked] = useState(false);
@@ -203,12 +203,35 @@ export const AdvancedLevelView: React.FC<Props> = ({
   const effRoll = angleMode === 'absolute' ? absRoll : relRoll;
   const totalTilt = Math.sqrt(effPitch * effPitch + effRoll * effRoll);
 
+  // Edge / Vertical Plumb deviation:
+  // When held upright on bottom edge (|pitch| >= 45°), lateral roll is the edge levelness.
+  // When held on side edge (|roll| >= 45°), pitch is the edge plumbness.
+  const isEdgeUprightPitch = Math.abs(effPitch) >= 45 && Math.abs(effPitch) >= Math.abs(effRoll);
+  const isEdgeUprightRoll = Math.abs(effRoll) >= 45 && Math.abs(effRoll) > Math.abs(effPitch);
+  const plumbDeviation = isEdgeUprightPitch
+    ? Math.abs(effRoll)
+    : isEdgeUprightRoll
+    ? Math.abs(effPitch)
+    : totalTilt;
+  const activeTilt = subMode === 'plumb' ? plumbDeviation : totalTilt;
+
   // Magnetic center snapping (<0.35° snap to 0 for tactile precision feeling)
-  const isDeadCenter = totalTilt < 0.4;
+  const isDeadCenter = activeTilt < 0.4;
   const snappedPitch = isDeadCenter ? effPitch * 0.3 : effPitch;
   const snappedRoll = isDeadCenter ? effRoll * 0.3 : effRoll;
-  const isLevel = totalTilt < 1.0;
-  const isHighTilt = totalTilt >= 3.0;
+
+  // Hysteresis on level detection (enter <= 0.8°, exit > 1.3°) to prevent chime/haptic flicker at boundary
+  const [isLevelHyst, setIsLevelHyst] = useState<boolean>(() => activeTilt <= 0.8);
+  useEffect(() => {
+    setIsLevelHyst(prev => {
+      if (!prev && activeTilt <= 0.8) return true;
+      if (prev && activeTilt > 1.3) return false;
+      return prev;
+    });
+  }, [activeTilt]);
+
+  const isLevel = isLevelHyst;
+  const isHighTilt = activeTilt >= 3.0;
 
   // ── Throttled Stats & Flatness Score Updater (5 Hz) ──
   useEffect(() => {
@@ -287,7 +310,7 @@ export const AdvancedLevelView: React.FC<Props> = ({
     if (referenceLock) {
       setReferenceLock(null);
     } else {
-      setReferenceLock({ pitch, roll });
+      setReferenceLock({ pitch: pitch - tarePitch, roll: roll - tareRoll });
     }
   };
 
@@ -334,17 +357,30 @@ export const AdvancedLevelView: React.FC<Props> = ({
   const displayRoll = isLocked ? lockedRoll : isHeld ? heldRoll : effRoll;
   const displayVisualPitch = isLocked ? lockedPitch : isHeld ? heldPitch : snappedPitch;
   const displayVisualRoll = isLocked ? lockedRoll : isHeld ? heldRoll : snappedRoll;
-  const displayTotal = isLocked ? lockedTotal : isHeld ? heldTotal : totalTilt;
-  const displayLevel = isLocked ? lockedTotal < 1.0 : isHeld ? heldTotal < 1.0 : isLevel;
+  const displayTotal = isLocked ? lockedTotal : isHeld ? heldTotal : activeTilt;
+  const displayLevel = isLocked ? lockedTotal <= 0.8 : isHeld ? heldTotal <= 0.8 : isLevel;
   const displayHigh = isLocked ? lockedTotal >= 3.0 : isHeld ? heldTotal >= 3.0 : isHighTilt;
 
-  // Target angle mode calculations
+  // Target angle mode calculations with hysteresis (enter <= 0.8°, exit > 1.3°)
   const targetDelta = Math.abs(displayTotal - targetAngle);
-  const onTarget = targetMode && targetDelta < 1.0;
+  const [onTargetHyst, setOnTargetHyst] = useState<boolean>(false);
+  useEffect(() => {
+    if (!targetMode) {
+      setOnTargetHyst(false);
+      return;
+    }
+    setOnTargetHyst(prev => {
+      if (!prev && targetDelta <= 0.8) return true;
+      if (prev && targetDelta > 1.3) return false;
+      return prev;
+    });
+  }, [targetMode, targetDelta]);
+  const onTarget = targetMode && onTargetHyst;
   const bannerLevel = targetMode ? onTarget : displayLevel;
   const bannerHigh = targetMode ? false : displayHigh;
 
   // Directional guidance arrows (assist user in flattening the surface)
+  // r > 0 means left edge is UP (right edge is DOWN) -> Raise Right; p > 0 means top edge is UP (bottom edge is DOWN) -> Raise Bottom
   const guidance = useMemo(() => {
     if (displayLevel) return null;
     const p = displayPitch;
@@ -352,15 +388,15 @@ export const AdvancedLevelView: React.FC<Props> = ({
     const parts: { icon: React.ReactNode; label: string; offset: string }[] = [];
     if (Math.abs(r) > 0.4) {
       parts.push({
-        icon: r > 0 ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />,
-        label: r > 0 ? (isHi ? 'बाएं उठाएं' : 'Raise Left') : (isHi ? 'दाएं उठाएं' : 'Raise Right'),
+        icon: r > 0 ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />,
+        label: r > 0 ? (isHi ? 'दाएं उठाएं' : 'Raise Right') : (isHi ? 'बाएं उठाएं' : 'Raise Left'),
         offset: `${Math.abs(r).toFixed(1)}°`
       });
     }
     if (Math.abs(p) > 0.4) {
       parts.push({
-        icon: p > 0 ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />,
-        label: p > 0 ? (isHi ? 'शीर्ष उठाएं' : 'Raise Top') : (isHi ? 'नीचे उठाएं' : 'Raise Bottom'),
+        icon: p > 0 ? <ArrowDown className="w-3.5 h-3.5" /> : <ArrowUp className="w-3.5 h-3.5" />,
+        label: p > 0 ? (isHi ? 'नीचे उठाएं' : 'Raise Bottom') : (isHi ? 'शीर्ष उठाएं' : 'Raise Top'),
         offset: `${Math.abs(p).toFixed(1)}°`
       });
     }
@@ -559,16 +595,30 @@ export const AdvancedLevelView: React.FC<Props> = ({
         </button>
 
         <button
+          onClick={() => { setSubMode('plumb'); triggerHaptic(); }}
+          className={cn(
+            "flex-1 py-1.5 px-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-1.5 shadow-sm active:scale-95",
+            subMode === 'plumb'
+              ? "bg-amber-500 text-stone-950 font-black shadow-md scale-[1.02]"
+              : (isLight ? "text-stone-800 hover:text-stone-950 font-bold" : "text-stone-200 hover:text-white font-bold")
+          )}
+        >
+          <Sliders className="w-3.5 h-3.5 stroke-[2.5]" />
+          <span>{isHi ? 'किनारा / लंब' : 'Edge / Plumb'}</span>
+        </button>
+
+        <button
           onClick={() => { onToggleTare(); triggerHaptic(); }}
           className={cn(
-            "py-1.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1 active:scale-95 shadow-sm",
+            "py-1.5 px-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1 active:scale-95 shadow-sm shrink-0",
             tareOffset
               ? (isLight ? "bg-amber-100 text-amber-900 border-amber-400" : "bg-amber-500/25 text-amber-300 border-amber-500/50")
               : (isLight ? "bg-stone-100 text-stone-800 border-stone-300 hover:bg-stone-200 font-bold" : "bg-white/10 text-stone-200 border-white/15 hover:text-white font-bold")
           )}
+          title={isHi ? 'शून्य तय करें' : 'Zero Tare'}
         >
           <RotateCcw className="w-3 h-3" />
-          <span>{isHi ? 'शून्य तय करें' : 'Zero Tare'}</span>
+          <span>{isHi ? 'शून्य' : 'Tare'}</span>
         </button>
       </div>
 
@@ -768,7 +818,7 @@ export const AdvancedLevelView: React.FC<Props> = ({
             </div>
           </div>
         </div>
-      ) : (
+      ) : subMode === 'vials' ? (
         /* ── DUAL TUBULAR SPIRIT VIALS (HORIZONTAL ROLL & VERTICAL PITCH) ── */
         <div className={cn(
           "w-full flex flex-col gap-3 my-1 p-3 rounded-2xl border shadow-xl",
@@ -826,6 +876,134 @@ export const AdvancedLevelView: React.FC<Props> = ({
             </div>
           </div>
         </div>
+      ) : (
+        /* ── EDGE / VERTICAL PLUMB INCLINOMETER MODE ── */
+        (() => {
+          const edgeSignedAngle = isEdgeUprightPitch
+            ? displayVisualRoll
+            : isEdgeUprightRoll
+            ? displayVisualPitch
+            : displayVisualRoll;
+          const uprightTilt = isEdgeUprightPitch
+            ? Math.abs(displayPitch)
+            : isEdgeUprightRoll
+            ? Math.abs(displayRoll)
+            : Math.min(90, displayTotal);
+          const modeLabel = isEdgeUprightPitch
+            ? (isHi ? 'निचला/शीर्ष किनारा (दीवार/फ्रेम)' : 'Bottom/Top Edge (Wall & Frame)')
+            : isEdgeUprightRoll
+            ? (isHi ? 'बायां/दायां किनारा (ऊर्ध्वाधर लंब)' : 'Side Edge (Vertical Plumb)')
+            : (isHi ? 'क्षैतिज किनारा (0°–90° ढलान)' : 'Flat / Slope Inclinometer (0°–90°)');
+          const clampedArcDeg = Math.max(-45, Math.min(45, edgeSignedAngle));
+
+          return (
+            <div className={cn(
+              "w-full flex flex-col items-center gap-3 my-1 p-3.5 rounded-2xl border shadow-xl",
+              isLight ? "bg-white border-stone-200" : "bg-stone-950/90 border-white/10"
+            )}>
+              <div className="w-full flex items-center justify-between text-[11px] font-black uppercase tracking-wider">
+                <span className={isLight ? "text-amber-800" : "text-amber-400"}>{modeLabel}</span>
+                <span className={cn(
+                  "px-2 py-0.5 rounded-full border font-mono text-[10.5px]",
+                  displayLevel
+                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                    : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                )}>
+                  {isEdgeUprightPitch || isEdgeUprightRoll
+                    ? `${uprightTilt.toFixed(1)}° PLUMB`
+                    : `${uprightTilt.toFixed(1)}° INCLINE`}
+                </span>
+              </div>
+
+              {/* Precision Carpenter Clinometer Arc */}
+              <div className="relative w-full max-w-[290px] h-36 flex items-center justify-center overflow-hidden">
+                <svg viewBox="0 0 240 120" className="w-full h-full">
+                  {/* Outer protractor arc */}
+                  <path
+                    d="M 20 105 A 100 100 0 0 1 220 105"
+                    fill="none"
+                    stroke={isLight ? "#D6D3D1" : "#334155"}
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                  {/* Center 0° level zone highlight */}
+                  <path
+                    d="M 108 6 A 100 100 0 0 1 132 6"
+                    fill="none"
+                    stroke={displayLevel ? "#10B981" : "#F59E0B"}
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                  />
+                  {/* Rotating carpenter straight-edge bar */}
+                  <g transform={`rotate(${clampedArcDeg}, 120, 105)`}>
+                    <line
+                      x1="28"
+                      y1="105"
+                      x2="212"
+                      y2="105"
+                      stroke={displayLevel ? "#10B981" : "#F59E0B"}
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx="120"
+                      cy="105"
+                      r="7"
+                      fill={displayLevel ? "#10B981" : "#F59E0B"}
+                    />
+                    {/* Plumb needle */}
+                    <line
+                      x1="120"
+                      y1="105"
+                      x2="120"
+                      y2="16"
+                      stroke={displayLevel ? "#34D399" : "#FBBF24"}
+                      strokeWidth="2.5"
+                      strokeDasharray="4 3"
+                    />
+                  </g>
+                </svg>
+
+                {/* Big Digital Angle Readout */}
+                <div className="absolute bottom-1 flex flex-col items-center">
+                  <span className={cn(
+                    "text-2xl font-mono font-black tracking-tight",
+                    displayLevel ? "text-emerald-400" : (isLight ? "text-stone-900" : "text-white")
+                  )}>
+                    {formatAngleUnit(edgeSignedAngle, levelUnit)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Edge Spirit Vial */}
+              <div className="w-full h-11 rounded-2xl bg-gradient-to-b from-[#111827] via-[#0F172A] to-[#030712] border-2 border-stone-700 relative overflow-hidden flex items-center justify-center shadow-inner">
+                <div className="absolute inset-y-0 left-1/4 w-[1px] bg-white/20" />
+                <div className="absolute inset-y-0 right-1/4 w-[1px] bg-white/20" />
+                <div className={cn(
+                  "absolute inset-y-1 left-1/2 w-9 -translate-x-1/2 border-x-2 pointer-events-none transition-colors",
+                  displayLevel ? "border-emerald-400" : "border-amber-400/90"
+                )} />
+                <div
+                  className={cn(
+                    "absolute w-9 h-8 rounded-xl border border-white/90 transition-transform duration-100 ease-out flex items-center justify-center",
+                    displayLevel
+                      ? "bg-gradient-to-tr from-emerald-400 via-teal-400 to-emerald-300 shadow-[0_0_20px_#10B981]"
+                      : "bg-gradient-to-tr from-amber-300 via-amber-400 to-orange-400 shadow-[0_0_16px_#F59E0B]"
+                  )}
+                  style={{ transform: `translateX(${Math.max(-105, Math.min(105, -edgeSignedAngle * 6.5))}px)` }}
+                >
+                  <div className="w-1 h-1 rounded-full bg-stone-950/50" />
+                </div>
+              </div>
+
+              <p className={cn("text-[11px] font-semibold text-center leading-tight", isLight ? "text-stone-600" : "text-stone-400")}>
+                {isHi
+                  ? 'फ़ोन के निचले या साइड किनारे को दीवार, शेल्फ या फोटो फ्रेम पर टिकाएं।'
+                  : 'Rest your phone’s bottom or side edge against a wall, shelf, or picture frame.'}
+              </p>
+            </div>
+          );
+        })()
       )}
 
       {/* ── 4-METRIC ROW: PITCH, ROLL, SLOPE, MM/M (THEME HARMONIZED & BALANCED) ── */}

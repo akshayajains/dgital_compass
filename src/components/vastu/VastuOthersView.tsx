@@ -1529,6 +1529,8 @@ export const VastuOthersView: React.FC<Props> = ({
           isOpen={showARScanner}
           onClose={() => setShowARScanner(false)}
           heading={currentHeading}
+          pitch={pitch}
+          roll={roll}
           directionName={live8Zone.code}
           selectedRoom={selectedRoom}
           language={language}
@@ -1543,6 +1545,8 @@ export const VastuOthersView: React.FC<Props> = ({
           isOpen={showFloorPlan}
           onClose={() => setShowFloorPlan(false)}
           currentHeading={currentHeading}
+          pitch={pitch}
+          roll={roll}
           language={language}
           theme={theme}
         />
