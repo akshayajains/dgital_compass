@@ -3,9 +3,28 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 /**
  * Manages device orientation sensors, heading smoothing, and magnetic declination.
  * Extracted from CompassView to separate sensor logic from UI rendering.
+ *
+ * Smoothing uses a damped spring (Verlet integration) instead of vector LERP:
+ *   velocity = (velocity + diff * SPRING_STIFFNESS) * SPRING_DAMPING
+ *   next     = current + velocity
+ * This eliminates the lag-on-slow-turns flaw in the old factor-clamped LERP.
  */
+
+// Spring constants
+const SPRING_STIFFNESS = 0.09;
+const SPRING_DAMPING   = 0.78;
+
+/** Wrap an angular difference to the shortest path (-180..+180). */
+function wrapDiff(diff: number): number {
+  diff = diff % 360;
+  if (diff > 180)  diff -= 360;
+  if (diff < -180) diff += 360;
+  return diff;
+}
+
 export interface CompassEngineState {
   heading: number | null;
+  rawHeading: number | null;
   pitch: number;
   roll: number;
   smoothHeading: number;
@@ -14,72 +33,108 @@ export interface CompassEngineState {
   isMagneticInterference: boolean;
   compassAccuracy: number | null;
   declination: number;
+  velocity: number;
 }
 
 export interface CompassEngineOptions {
   onHeadingChange?: (heading: number) => void;
   initialDeclination?: number;
+  /** When true, declination is added to the raw heading before storing in state. */
+  useTrueNorth?: boolean;
 }
 
 export function useCompassEngine(options: CompassEngineOptions = {}) {
-  const { onHeadingChange, initialDeclination = -0.2 } = options;
+  const { onHeadingChange, initialDeclination = -0.2, useTrueNorth = false } = options;
 
-  const [heading, setHeading] = useState<number | null>(null);
-  const [pitch, setPitch] = useState<number>(0);
-  const [roll, setRoll] = useState<number>(0);
+  // `heading` is the (optionally declination-corrected) heading exposed to consumers.
+  // `rawHeading` is always the raw magnetic heading from the sensor.
+  const [heading, setHeading]           = useState<number | null>(null);
+  const [rawHeading, setRawHeading]     = useState<number | null>(null);
+  const [pitch, setPitch]               = useState<number>(0);
+  const [roll, setRoll]                 = useState<number>(0);
   const [magneticFlux, setMagneticFlux] = useState<number | null>(null);
   const [isMagneticInterference, setIsMagneticInterference] = useState<boolean>(false);
   const [compassAccuracy, setCompassAccuracy] = useState<number | null>(null);
-  const [declination, setDeclination] = useState<number>(initialDeclination);
+  const [declination, setDeclination]   = useState<number>(initialDeclination);
 
-  const smoothedVectorRef = useRef<{ x: number; y: number } | null>(null);
-  const smoothedPitchRef = useRef<number>(0);
-  const smoothedRollRef = useRef<number>(0);
-  const usingAbsoluteRef = useRef<boolean>(false);
-  const usingNativeSensorRef = useRef<boolean>(false);
+  const smoothedPitchRef        = useRef<number>(0);
+  const smoothedRollRef         = useRef<number>(0);
+  const usingAbsoluteRef        = useRef<boolean>(false);
+  const usingNativeSensorRef    = useRef<boolean>(false);
+  const declinationRef          = useRef<number>(initialDeclination);
+  const useTrueNorthRef         = useRef<boolean>(useTrueNorth);
 
-  const handleOrientationRef = useRef<((event: any, isAbsolute: boolean) => void) | null>(null);
+  // Keep refs in sync so sensor callbacks always see the latest values
+  // without needing to be re-created.
+  useEffect(() => { declinationRef.current = declination; }, [declination]);
+  useEffect(() => { useTrueNorthRef.current = useTrueNorth; }, [useTrueNorth]);
+
+  const handleOrientationRef   = useRef<((event: any, isAbsolute: boolean) => void) | null>(null);
   const handleNativeCompassRef = useRef<((h: number, p: number, r: number, flux: number, acc: number) => void) | null>(null);
 
-  // Smooth heading animation
+  // ─── Damped-spring heading animation ─────────────────────────────────────
   const [smoothHeading, setSmoothHeading] = useState<number>(0);
-  const smoothHeadingRef = useRef<number>(0);
-  const targetHeadingRef = useRef<number>(0);
-  const rafRef = useRef<number | null>(null);
+  const [velocity, setVelocity]           = useState<number>(0);
+  const smoothHeadingRef  = useRef<number>(0);
+  const velocityRef       = useRef<number>(0);
+  const targetHeadingRef  = useRef<number>(0);
+  const rafRef            = useRef<number | null>(null);
 
-  const applySmoothedHeading = useCallback((rawHeading: number) => {
-    const compassHeading = ((rawHeading % 360) + 360) % 360;
-    const targetRad = compassHeading * (Math.PI / 180);
-    const targetVec = { x: Math.sin(targetRad), y: Math.cos(targetRad) };
+  /**
+   * Store an incoming raw magnetic heading in state, applying declination when
+   * useTrueNorth is active, and kick off the spring animation toward the new target.
+   */
+  const applySmoothedHeading = useCallback((incomingRaw: number) => {
+    const magnetic = ((incomingRaw % 360) + 360) % 360;
+    setRawHeading(magnetic);
 
-    if (!smoothedVectorRef.current) {
-      smoothedVectorRef.current = targetVec;
-      setHeading(compassHeading);
-    } else {
-      const prevHeading = ((Math.atan2(smoothedVectorRef.current.x, smoothedVectorRef.current.y) * (180 / Math.PI)) + 360) % 360;
-      const deltaDeg = Math.abs(((compassHeading - prevHeading + 540) % 360) - 180);
+    const corrected = useTrueNorthRef.current
+      ? ((magnetic + declinationRef.current) % 360 + 360) % 360
+      : magnetic;
 
-      if (deltaDeg >= 0.45) {
-        const factor = Math.min(0.45, Math.max(0.16, deltaDeg * 0.05));
-        smoothedVectorRef.current = {
-          x: smoothedVectorRef.current.x + (targetVec.x - smoothedVectorRef.current.x) * factor,
-          y: smoothedVectorRef.current.y + (targetVec.y - smoothedVectorRef.current.y) * factor
-        };
+    setHeading(corrected);
+    if (onHeadingChange) onHeadingChange(corrected);
 
-        const smoothedRad = Math.atan2(smoothedVectorRef.current.x, smoothedVectorRef.current.y);
-        const finalHeading = (smoothedRad * (180 / Math.PI) + 360) % 360;
-        setHeading(finalHeading);
+    targetHeadingRef.current = corrected;
+
+    // Start the spring RAF loop if it isn't already running
+    if (rafRef.current !== null) return;
+
+    const step = () => {
+      const current  = smoothHeadingRef.current;
+      const target   = targetHeadingRef.current;
+      const diff     = wrapDiff(target - current);
+
+      velocityRef.current = (velocityRef.current + diff * SPRING_STIFFNESS) * SPRING_DAMPING;
+      const next = current + velocityRef.current;
+
+      smoothHeadingRef.current = next;
+      setSmoothHeading(Math.round(next * 10) / 10);
+
+      if (Math.abs(diff) < 0.05 && Math.abs(velocityRef.current) < 0.05) {
+        // Snap exactly to target and stop
+        smoothHeadingRef.current = target;
+        velocityRef.current      = 0;
+        setSmoothHeading(Math.round(target * 10) / 10);
+        setVelocity(0);
+        rafRef.current = null;
+      } else {
+        setVelocity(Math.round(velocityRef.current * 1000) / 1000);
+        rafRef.current = requestAnimationFrame(step);
       }
-    }
-  }, []);
+    };
 
-  // Native Android Hardware Sensor Fusion Callback
+    rafRef.current = requestAnimationFrame(step);
+  }, [onHeadingChange]);
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // ─── Native Android Hardware Sensor Fusion bridge ────────────────────────
   const handleNativeCompass = useCallback((
     nativeHeading: number,
-    nativePitch: number,
-    nativeRoll: number,
-    nativeFlux: number,
-    nativeAcc: number
+    nativePitch:   number,
+    nativeRoll:    number,
+    nativeFlux:    number,
+    nativeAcc:     number
   ) => {
     usingNativeSensorRef.current = true;
 
@@ -91,7 +146,9 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
       const diffBeta = Math.abs(nativePitch - smoothedPitchRef.current);
       if (diffBeta >= 0.15) {
         smoothedPitchRef.current += (nativePitch - smoothedPitchRef.current) * 0.28;
-        const nextPitch = Math.abs(smoothedPitchRef.current) < 0.08 ? 0 : Math.round(smoothedPitchRef.current * 10) / 10;
+        const nextPitch = Math.abs(smoothedPitchRef.current) < 0.08
+          ? 0
+          : Math.round(smoothedPitchRef.current * 10) / 10;
         setPitch(nextPitch);
       }
     }
@@ -100,7 +157,9 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
       const diffGamma = Math.abs(nativeRoll - smoothedRollRef.current);
       if (diffGamma >= 0.15) {
         smoothedRollRef.current += (nativeRoll - smoothedRollRef.current) * 0.28;
-        const nextRoll = Math.abs(smoothedRollRef.current) < 0.08 ? 0 : Math.round(smoothedRollRef.current * 10) / 10;
+        const nextRoll = Math.abs(smoothedRollRef.current) < 0.08
+          ? 0
+          : Math.round(smoothedRollRef.current * 10) / 10;
         setRoll(nextRoll);
       }
     }
@@ -109,7 +168,7 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
       const roundedFlux = Math.round(nativeFlux);
       setMagneticFlux(roundedFlux);
       const isAnomalousFlux = roundedFlux > 75 || roundedFlux < 20;
-      const isLowAccuracy = nativeAcc >= 0 && nativeAcc <= 1;
+      const isLowAccuracy   = nativeAcc >= 0 && nativeAcc <= 1;
       setIsMagneticInterference(isAnomalousFlux || isLowAccuracy);
     }
 
@@ -120,11 +179,13 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
   }, [applySmoothedHeading]);
 
   handleNativeCompassRef.current = handleNativeCompass;
+  // ─────────────────────────────────────────────────────────────────────────
 
+  // ─── Web DeviceOrientation handler ───────────────────────────────────────
   const handleOrientation = useCallback((event: any, isAbsolute: boolean) => {
     if (usingNativeSensorRef.current) return;
 
-    const hasIOSHeading = event.webkitCompassHeading !== undefined && event.webkitCompassHeading !== null;
+    const hasIOSHeading       = event.webkitCompassHeading !== undefined && event.webkitCompassHeading !== null;
     const isGeomagneticAbsolute = isAbsolute || event.absolute === true;
 
     if (isAbsolute) {
@@ -147,7 +208,7 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
     } else if (isGeomagneticAbsolute && event.alpha !== null && event.alpha !== undefined) {
       const degToRad = Math.PI / 180;
       const alphaRad = event.alpha * degToRad;
-      const betaRad = (event.beta ?? 0) * degToRad;
+      const betaRad  = (event.beta  ?? 0) * degToRad;
       const gammaRad = (event.gamma ?? 0) * degToRad;
 
       const cA = Math.cos(alphaRad);
@@ -157,24 +218,24 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
       const cG = Math.cos(gammaRad);
       const sG = Math.sin(gammaRad);
 
-      const yEast = -sA * cB;
-      const yNorth = cA * cB;
-      const yUp = sB;
+      const yEast  = -sA * cB;
+      const yNorth =  cA * cB;
+      const yUp    =  sB;
 
-      const negZEast = -cA * sG - sA * sB * cG;
+      const negZEast  = -cA * sG - sA * sB * cG;
       const negZNorth = -sA * sG + cA * sB * cG;
-      const zUp = cB * cG;
+      const zUp       =  cB * cG;
 
       const wY = Math.max(0, zUp);
       const wZ = Math.max(0, yUp);
 
-      let fEast: number;
+      let fEast:  number;
       let fNorth: number;
       if (wY + wZ > 0.1) {
-        fEast = wY * yEast + wZ * negZEast;
+        fEast  = wY * yEast  + wZ * negZEast;
         fNorth = wY * yNorth + wZ * negZNorth;
       } else {
-        fEast = yEast;
+        fEast  = yEast;
         fNorth = yNorth;
       }
 
@@ -203,55 +264,26 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
       const diffBeta = Math.abs(event.beta - smoothedPitchRef.current);
       if (diffBeta >= 0.15) {
         smoothedPitchRef.current += (event.beta - smoothedPitchRef.current) * 0.25;
-        setPitch(Math.abs(smoothedPitchRef.current) < 0.08 ? 0 : Math.round(smoothedPitchRef.current * 10) / 10);
+        setPitch(Math.abs(smoothedPitchRef.current) < 0.08
+          ? 0
+          : Math.round(smoothedPitchRef.current * 10) / 10);
       }
     }
     if (event.gamma !== null && event.gamma !== undefined) {
       const diffGamma = Math.abs(event.gamma - smoothedRollRef.current);
       if (diffGamma >= 0.15) {
         smoothedRollRef.current += (event.gamma - smoothedRollRef.current) * 0.25;
-        setRoll(Math.abs(smoothedRollRef.current) < 0.08 ? 0 : Math.round(smoothedRollRef.current * 10) / 10);
+        setRoll(Math.abs(smoothedRollRef.current) < 0.08
+          ? 0
+          : Math.round(smoothedRollRef.current * 10) / 10);
       }
     }
   }, [applySmoothedHeading, magneticFlux]);
 
   handleOrientationRef.current = handleOrientation;
+  // ─────────────────────────────────────────────────────────────────────────
 
-  // Smooth dial rotation animation
-  useEffect(() => {
-    const currentHeading = heading ?? 0;
-    targetHeadingRef.current = currentHeading;
-    if (rafRef.current !== null) return;
-
-    const step = () => {
-      const current = smoothHeadingRef.current;
-      const target = targetHeadingRef.current;
-      let diff = (target - current) % 360;
-      if (diff > 180) diff -= 360;
-      if (diff < -180) diff += 360;
-      const easeFactor = 0.16;
-      const next = current + diff * easeFactor;
-      smoothHeadingRef.current = next;
-      setSmoothHeading(Math.round(next * 10) / 10);
-
-      if (Math.abs(diff) > 0.22) {
-        rafRef.current = requestAnimationFrame(step);
-      } else {
-        smoothHeadingRef.current = target;
-        setSmoothHeading(Math.round(target * 10) / 10);
-        rafRef.current = null;
-      }
-    };
-    rafRef.current = requestAnimationFrame(step);
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    };
-  }, [heading]);
-
-  const renderedHeading = ((smoothHeading % 360) + 360) % 360;
-
-  // Sensor setup
+  // ─── Sensor setup / teardown ─────────────────────────────────────────────
   useEffect(() => {
     let removeListener: (() => void) | null = null;
 
@@ -278,11 +310,11 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
       window.addEventListener('deviceorientationabsolute' as any, onAbsolute, true);
       window.addEventListener('deviceorientation', onStandard, true);
 
-      // Raw Magnetometer API
+      // Raw Magnetometer API (25 Hz)
       let magSensor: any = null;
       if (typeof window !== 'undefined' && 'Magnetometer' in window) {
         try {
-          magSensor = new (window as any).Magnetometer({ frequency: 10 });
+          magSensor = new (window as any).Magnetometer({ frequency: 25 });
           magSensor.addEventListener('reading', () => {
             if (usingNativeSensorRef.current) return;
             const { x, y, z } = magSensor;
@@ -309,19 +341,35 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
     };
 
     setupSensors();
+
     return () => {
       delete (window as any).__onNativeCompassUpdate;
       if (removeListener) removeListener();
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
     };
   }, []);
+  // ─────────────────────────────────────────────────────────────────────────
 
-  // Recenter: clear smoothed vector
+  const renderedHeading = ((smoothHeading % 360) + 360) % 360;
+
+  // Recenter: zero out spring state so the dial snaps to the current target
   const handleRecenter = useCallback(() => {
-    smoothedVectorRef.current = null;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    smoothHeadingRef.current = targetHeadingRef.current;
+    velocityRef.current      = 0;
+    setSmoothHeading(Math.round(targetHeadingRef.current * 10) / 10);
+    setVelocity(0);
   }, []);
 
   return {
     heading,
+    rawHeading,
     pitch,
     roll,
     smoothHeading,
@@ -334,5 +382,6 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
     handleRecenter,
     setPitch,
     setRoll,
+    velocity,
   };
 }
