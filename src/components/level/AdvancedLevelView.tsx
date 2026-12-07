@@ -136,6 +136,22 @@ export const AdvancedLevelView: React.FC<Props> = ({
   // Reference lock: set current as 0°
   const [referenceLock, setReferenceLock] = useState<{ pitch: number; roll: number } | null>(null);
 
+  // Permanent 180° Flip Hardware Bias Calibration (cancels factory accelerometer offset)
+  const [hwBias, setHwBias] = useState<{ pitch: number; roll: number }>(() => {
+    try {
+      const saved = localStorage.getItem('com.spiritual.compass.level_hw_bias');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.pitch === 'number' && typeof parsed.roll === 'number') {
+          return parsed;
+        }
+      }
+    } catch {}
+    return { pitch: 0, roll: 0 };
+  });
+  const [flipCalStep, setFlipCalStep] = useState<null | 1 | 2>(null);
+  const [flipSample1, setFlipSample1] = useState<{ pitch: number; roll: number } | null>(null);
+
   // Target angle mode (e.g. 45° miter, 30° plumbing slope, 90° plumb)
   const [targetMode, setTargetMode] = useState(false);
   const [targetAngle, setTargetAngle] = useState(45);
@@ -188,16 +204,18 @@ export const AdvancedLevelView: React.FC<Props> = ({
     }
   }, []);
 
-  // Effective tilt computation
+  // Effective tilt computation (with permanent hardware bias subtracted first)
+  const truePitch = pitch - hwBias.pitch;
+  const trueRoll = roll - hwBias.roll;
   const tarePitch = tareOffset?.pitch || 0;
   const tareRoll = tareOffset?.roll || 0;
   const refPitch = referenceLock?.pitch || 0;
   const refRoll = referenceLock?.roll || 0;
 
-  const absPitch = pitch;
-  const absRoll = roll;
-  const relPitch = pitch - tarePitch - refPitch;
-  const relRoll = roll - tareRoll - refRoll;
+  const absPitch = truePitch;
+  const absRoll = trueRoll;
+  const relPitch = truePitch - tarePitch - refPitch;
+  const relRoll = trueRoll - tareRoll - refRoll;
 
   const effPitch = angleMode === 'absolute' ? absPitch : relPitch;
   const effRoll = angleMode === 'absolute' ? absRoll : relRoll;
@@ -310,8 +328,35 @@ export const AdvancedLevelView: React.FC<Props> = ({
     if (referenceLock) {
       setReferenceLock(null);
     } else {
-      setReferenceLock({ pitch: pitch - tarePitch, roll: roll - tareRoll });
+      setReferenceLock({ pitch: truePitch - tarePitch, roll: trueRoll - tareRoll });
     }
+  };
+
+  const handleFlipStep = () => {
+    triggerHaptic();
+    if (flipCalStep === 1) {
+      setFlipSample1({ pitch, roll });
+      setFlipCalStep(2);
+    } else if (flipCalStep === 2 && flipSample1) {
+      const biasPitch = Math.round(((flipSample1.pitch + pitch) / 2) * 100) / 100;
+      const biasRoll = Math.round(((flipSample1.roll + roll) / 2) * 100) / 100;
+      const nextBias = { pitch: biasPitch, roll: biasRoll };
+      setHwBias(nextBias);
+      try { localStorage.setItem('com.spiritual.compass.level_hw_bias', JSON.stringify(nextBias)); } catch {}
+      setFlipCalStep(null);
+      setFlipSample1(null);
+      if (playSound) playSound('chime');
+      else playWebAudioChime();
+    }
+  };
+
+  const handleResetHwBias = () => {
+    triggerHaptic();
+    const zeroBias = { pitch: 0, roll: 0 };
+    setHwBias(zeroBias);
+    setFlipCalStep(null);
+    setFlipSample1(null);
+    try { localStorage.removeItem('com.spiritual.compass.level_hw_bias'); } catch {}
   };
 
   const handleResetMaxMin = () => {
@@ -442,6 +487,25 @@ export const AdvancedLevelView: React.FC<Props> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* 180° Flip Hardware Calibration trigger */}
+          <button
+            onClick={() => {
+              triggerHaptic();
+              setFlipCalStep(prev => (prev === null ? 1 : null));
+              setFlipSample1(null);
+            }}
+            title={isHi ? '180° पलटकर हार्डवेयर सेंसर कैलिब्रेट करें' : '180° Flip Hardware Bias Calibration'}
+            className={cn(
+              "rounded-full border px-2 py-0.5 text-[11px] font-black uppercase tracking-wider flex items-center gap-1 transition-all active:scale-95 shadow-sm",
+              flipCalStep !== null || Math.abs(hwBias.pitch) > 0.01 || Math.abs(hwBias.roll) > 0.01
+                ? (isLight ? "border-teal-500 bg-teal-100 text-teal-900" : "border-emerald-400/60 bg-emerald-500/20 text-emerald-300")
+                : (isLight ? "border-stone-300 bg-white text-stone-600 hover:text-stone-900" : "border-white/10 bg-white/5 text-stone-300 hover:text-white")
+            )}
+          >
+            <RefreshCw className="w-2.5 h-2.5" />
+            <span>{isHi ? '180° कैलिब' : '180° Cal'}</span>
+          </button>
+
           {/* Tare Zero active badge */}
           {tareOffset && (
             <span className={cn(
@@ -467,6 +531,56 @@ export const AdvancedLevelView: React.FC<Props> = ({
           </button>
         </div>
       </div>
+
+      {/* ── 180° Flip Hardware Bias Calibration Drawer ── */}
+      {flipCalStep !== null && (
+        <div className={cn(
+          "w-full rounded-2xl p-3 mb-2 border flex flex-col gap-2 shadow-md animate-in fade-in",
+          isLight ? "bg-amber-50 border-amber-300 text-stone-900" : "bg-stone-900/95 border-amber-500/40 text-stone-100"
+        )}>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider text-amber-500">
+              {isHi ? `180° हार्डवेयर कैलिब्रेशन (चरण ${flipCalStep}/2)` : `180° Hardware Calibration (Step ${flipCalStep}/2)`}
+            </span>
+            {(Math.abs(hwBias.pitch) > 0.01 || Math.abs(hwBias.roll) > 0.01) && (
+              <button
+                onClick={handleResetHwBias}
+                className="text-[11px] font-bold underline text-rose-400 hover:text-rose-300"
+              >
+                {isHi ? 'रीसेट करें' : 'Reset Bias'}
+              </button>
+            )}
+          </div>
+          <p className={cn("text-[11.5px] leading-snug", isLight ? "text-stone-700" : "text-stone-300")}>
+            {flipCalStep === 1
+              ? (isHi
+                  ? '1. फ़ोन को किसी भी समतल टेबल पर रखें (हल्का ढलान भी चलेगा) और "मापें" दबाएं।'
+                  : '1. Place phone flat on any table (even slightly sloped) and tap Measure.')
+              : (isHi
+                  ? '2. अब उसी स्थान पर फ़ोन को 180° घुमाकर (उल्टा) रखें और "पूर्ण करें" दबाएं।'
+                  : '2. Now rotate the phone 180° on the exact same spot and tap Finish.')}
+          </p>
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <span className="text-[11px] font-mono opacity-80">
+              {isHi ? 'सहेजा गया ऑफसेट:' : 'Saved Bias:'} P {hwBias.pitch.toFixed(2)}° / R {hwBias.roll.toFixed(2)}°
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => { setFlipCalStep(null); setFlipSample1(null); }}
+                className={cn("px-2.5 py-1 rounded-xl text-[11px] font-bold border", isLight ? "bg-white border-stone-300 text-stone-700" : "bg-white/5 border-white/15 text-stone-300")}
+              >
+                {isHi ? 'रद्द करें' : 'Cancel'}
+              </button>
+              <button
+                onClick={handleFlipStep}
+                className="px-3 py-1 rounded-xl text-[11px] font-black uppercase bg-amber-500 text-stone-950 shadow-sm active:scale-95"
+              >
+                {flipCalStep === 1 ? (isHi ? 'मापें (1/2)' : 'Measure (1/2)') : (isHi ? 'पूर्ण करें ✓' : 'Finish ✓')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── HERO GLANCEABLE LEVEL STATUS BANNER ── */}
       <div className={cn(

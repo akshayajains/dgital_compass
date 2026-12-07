@@ -793,12 +793,14 @@ export const CompassView = () => {
   };
 
   const sunPos = useMemo(() => {
-    if (!location) return 135;
+    if (!location) return null;
     try {
       const pos = SunCalc.getPosition(new Date(), location.latitude, location.longitude);
+      // Only display the Sun badge on the compass dial when the Sun is above the horizon
+      if (pos.altitude < -0.02) return null;
       return (pos.azimuth * 180 / Math.PI) + 180;
     } catch {
-      return 135;
+      return null;
     }
   }, [location, nowTick]);
 
@@ -1097,7 +1099,8 @@ export const CompassView = () => {
       const easeFactor = 0.16;
       const next = current + diff * easeFactor;
       smoothHeadingRef.current = next;
-      setSmoothHeading(Math.round(next * 10) / 10);
+      const rounded = Math.round(next * 10) / 10;
+      setSmoothHeading(prev => (prev === rounded ? prev : rounded));
 
       // Track 5° crossing for mechanical watchmaker tick sound (only on deliberate turning, diff > 1.2°)
       const norm = ((next % 360) + 360) % 360;
