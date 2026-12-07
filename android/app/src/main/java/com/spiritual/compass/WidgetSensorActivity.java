@@ -38,7 +38,8 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
     private boolean hasGravity = false;
     private boolean hasMag = false;
 
-    private float accumulatedHeading = 0f;
+    private double accumulatedSin = 0.0;
+    private double accumulatedCos = 0.0;
     private float accumulatedPitch = 0f;
     private float accumulatedRoll = 0f;
     private int sampleCount = 0;
@@ -175,7 +176,7 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
             float gravX = screenR[6];
             if (Math.abs(gravY) > 0.92f) {
                 computedPitch = rawPitch;
-                computedRoll = (float) Math.toDegrees(Math.atan2(gravX, Math.abs(gravY)));
+                computedRoll = (float) Math.toDegrees(Math.atan2(-gravX, Math.abs(gravY)));
             } else {
                 computedPitch = rawPitch;
                 computedRoll = rawRoll;
@@ -183,7 +184,9 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
         }
 
         if (computedHeading >= 0f) {
-            accumulatedHeading += computedHeading;
+            double rad = Math.toRadians(computedHeading);
+            accumulatedSin += Math.sin(rad);
+            accumulatedCos += Math.cos(rad);
             accumulatedPitch += computedPitch;
             accumulatedRoll += computedRoll;
             sampleCount++;
@@ -214,7 +217,9 @@ public class WidgetSensorActivity extends Activity implements SensorEventListene
         float finalRoll;
 
         if (sampleCount > 0) {
-            finalHeading = accumulatedHeading / sampleCount;
+            double avgRad = Math.atan2(accumulatedSin, accumulatedCos);
+            float avgDeg = (float) Math.toDegrees(avgRad);
+            finalHeading = ((avgDeg % 360f) + 360f) % 360f;
             finalPitch = accumulatedPitch / sampleCount;
             finalRoll = accumulatedRoll / sampleCount;
         } else {

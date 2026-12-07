@@ -228,7 +228,7 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
               <span className="absolute right-1 text-[11px] font-black text-cyan-200 leading-none">90°</span>
               <span className="absolute bottom-1 text-[11px] font-black text-cyan-200 leading-none">180°</span>
               <span className="absolute left-1 text-[11px] font-black text-cyan-200 leading-none">270°</span>
-              <div className={cn("absolute w-3 h-3 rounded-full shadow-[0_0_8px_currentColor] border border-white transition-transform duration-75", totalTilt < 1 ? "bg-emerald-400 text-emerald-400 shadow-emerald-400" : "bg-red-500 text-red-500 shadow-red-500")} style={{ transform: `translate(${Math.max(-18, Math.min(18, -roll * 1.5))}px, ${Math.max(-18, Math.min(18, pitch * 1.5))}px)` }} />
+              <div className={cn("absolute w-3 h-3 rounded-full shadow-[0_0_8px_currentColor] border border-white transition-transform duration-75", totalTilt < 1 ? "bg-emerald-400 text-emerald-400 shadow-emerald-400" : "bg-red-500 text-red-500 shadow-red-500")} style={{ transform: `translate(${Math.max(-18, Math.min(18, -roll * 1.5))}px, ${Math.max(-18, Math.min(18, -pitch * 1.5))}px)` }} />
               <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-white/35 rounded-full pointer-events-none" />
             </div>
           </div>

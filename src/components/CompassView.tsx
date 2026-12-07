@@ -82,6 +82,9 @@ const PersonalLuckyDirectionModal = React.lazy(() => import('@/components/vastu/
 const SmartReviewModal = React.lazy(() => import('@/components/common/SmartReviewModal').then(m => ({ default: m.SmartReviewModal })));
 const PrivacyPromiseModal = React.lazy(() => import('@/components/common/PrivacyPromiseModal').then(m => ({ default: m.PrivacyPromiseModal })));
 const WidgetGuideModal = React.lazy(() => import('@/components/common/WidgetGuideModal').then(m => ({ default: m.WidgetGuideModal })));
+const SavedBearingsModal = React.lazy(() => import('@/components/compass/SavedBearingsModal').then(m => ({ default: m.SavedBearingsModal })));
+const SolarVerifyModal = React.lazy(() => import('@/components/compass/SolarVerifyModal').then(m => ({ default: m.SolarVerifyModal })));
+import type { SavedBearing } from '@/components/compass/SavedBearingsModal';
 import { DailyMuhuratCard } from '@/components/compass/DailyMuhuratCard';
 import type { WeatherData } from '@/components/compass/WeatherModal';
 
@@ -163,6 +166,18 @@ export const CompassView = () => {
   const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
   const [showOfflinePrivacyModal, setShowOfflinePrivacyModal] = useState<boolean>(false);
   const [showWidgetGuideModal, setShowWidgetGuideModal] = useState<boolean>(false);
+  const [showSavedBearingsModal, setShowSavedBearingsModal] = useState<boolean>(false);
+  const [showSolarVerifyModal, setShowSolarVerifyModal] = useState<boolean>(false);
+  const [savedBearings, setSavedBearings] = useState<SavedBearing[]>(() => {
+    try {
+      const raw = localStorage.getItem('com.spiritual.compass.saved_bearings');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
   const lastCardinalSoundTimeRef = useRef<number>(0);
   const lastCardinalSnapTimeRef = useRef<number>(0);
   const lastCardinalSnapAngleRef = useRef<number | null>(null);
@@ -205,6 +220,14 @@ export const CompassView = () => {
       cleanupPromise = App.addListener('backButton', ({ canGoBack }) => {
         if (selectedPadaModal !== null) {
           setSelectedPadaModal(null);
+          return;
+        }
+        if (showSavedBearingsModal) {
+          setShowSavedBearingsModal(false);
+          return;
+        }
+        if (showSolarVerifyModal) {
+          setShowSolarVerifyModal(false);
           return;
         }
         if (showWidgetGuideModal) {
@@ -272,6 +295,8 @@ export const CompassView = () => {
     };
   }, [
     selectedPadaModal,
+    showSavedBearingsModal,
+    showSolarVerifyModal,
     showWidgetGuideModal,
     showOfflinePrivacyModal,
     showReviewModal,
@@ -673,7 +698,7 @@ export const CompassView = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  // Magnetic declination — offline WMM calculation with NOAA online refinement
+  // Magnetic declination — offline WMM calculation with optional manual user override
   const [declination, setDeclination] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('com.spiritual.compass.app_declination');
@@ -681,6 +706,14 @@ export const CompassView = () => {
     } catch {}
     return -0.2;
   });
+  const [customDeclination, setCustomDeclination] = useState<number | null>(() => {
+    try {
+      const saved = localStorage.getItem('com.spiritual.compass.custom_declination');
+      if (saved !== null && !isNaN(parseFloat(saved))) return parseFloat(saved);
+    } catch {}
+    return null;
+  });
+  const effectiveDeclination = customDeclination !== null ? customDeclination : declination;
 
   useEffect(() => {
     if (!location) return;
@@ -1075,8 +1108,8 @@ export const CompassView = () => {
   const displayHeading = useMemo(() => {
     if (heading === null) return 0;
     if (!useTrueNorth) return heading;
-    return ((heading + declination) % 360 + 360) % 360;
-  }, [heading, useTrueNorth, declination]);
+    return ((heading + effectiveDeclination) % 360 + 360) % 360;
+  }, [heading, useTrueNorth, effectiveDeclination]);
 
   // ── Smooth dial rotation: ease the rendered heading toward the live heading ──
   const [smoothHeading, setSmoothHeading] = useState<number>(displayHeading);
@@ -1192,11 +1225,11 @@ export const CompassView = () => {
   const isFacingQibla = useMemo(() => {
     if (heading === null) return false;
     // Qibla bearing is a true geographic bearing, so compare against true heading regardless of display toggle
-    const trueHeading = ((heading + declination) % 360 + 360) % 360;
+    const trueHeading = ((heading + effectiveDeclination) % 360 + 360) % 360;
     let diff = Math.abs(trueHeading - qiblaBearing);
     if (diff > 180) diff = 360 - diff;
     return diff <= 3.5;
-  }, [heading, declination, qiblaBearing]);
+  }, [heading, effectiveDeclination, qiblaBearing]);
 
   const effectivePitch = pitch - (tareOffset?.pitch ?? 0);
   const effectiveRoll = roll - (tareOffset?.roll ?? 0);
@@ -1653,7 +1686,7 @@ export const CompassView = () => {
               vastuGridEnabled={vastuGridEnabled}
               dialRef={dialRef}
               customAccentColor="#EF4444"
-              declination={declination}
+              declination={effectiveDeclination}
               useTrueNorth={useTrueNorth}
               targetBearing={targetHeading}
               variantId={selectedVariant}
@@ -1884,6 +1917,28 @@ export const CompassView = () => {
                   <Target className={cn("w-4 h-4", targetHeading === null && palette.headerBtnIcon)} />
                 </button>
 
+                {/* 7b. Saved Bearings & Landmarks */}
+                <button
+                  onClick={() => {
+                    setShowSavedBearingsModal(true);
+                    triggerHapticFeedback(ImpactStyle.Light);
+                  }}
+                  className={cn(
+                    "relative w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200",
+                    savedBearings.length > 0
+                      ? "bg-amber-500/20 border-amber-500/50 text-amber-500"
+                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                  )}
+                  title={language === 'hi' ? 'सहेजी गई दिशाएं (Waypoints)' : 'Saved Bearings & Landmarks'}
+                >
+                  <Bookmark className={cn("w-4 h-4", savedBearings.length === 0 && palette.headerBtnIcon)} />
+                  {savedBearings.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-stone-950 text-[9px] font-black flex items-center justify-center shadow">
+                      {savedBearings.length}
+                    </span>
+                  )}
+                </button>
+
                 {/* 8. Share Vastu Audit Report */}
                 <button
                   onClick={async () => {
@@ -1962,31 +2017,50 @@ export const CompassView = () => {
               </div>
             </div>
 
-            {/* Lucky Direction Pill */}
-            <button
-              onClick={() => {
-                triggerHapticFeedback(ImpactStyle.Light);
-                setShowLuckyDirectionModal(true);
-              }}
-              className={cn(
-                "w-full px-3 py-1.5 rounded-xl border flex items-center justify-between text-xs font-bold transition-all shadow-2xs my-0.5",
-                luckyDirection
-                  ? "bg-amber-500/15 border-amber-500/50 text-amber-900 dark:text-amber-200"
-                  : palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/70 text-[#5C3818]" : "bg-white/5 border-white/10 text-stone-300"
-              )}
-            >
-              <span className="flex items-center gap-1.5 truncate">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span className="truncate">
-                  {luckyDirection 
-                    ? (language === 'hi' ? `आपकी शुभ दिशा: ${luckyDirection.label} [${luckyDirection.rashi}]` : `Your Lucky Direction: ${luckyDirection.label}`)
-                    : (language === 'hi' ? '✨ अपनी राशि अनुसार शुभ दिशा जानें (टैप करें)' : '✨ Find Your Lucky Direction (Tap here)')}
+            {/* Lucky Direction Pill + 1-Tap Solar Verification */}
+            <div className="w-full flex items-center gap-1.5 my-0.5">
+              <button
+                onClick={() => {
+                  triggerHapticFeedback(ImpactStyle.Light);
+                  setShowLuckyDirectionModal(true);
+                }}
+                className={cn(
+                  "flex-1 min-w-0 px-3 py-1.5 rounded-xl border flex items-center justify-between text-xs font-bold transition-all shadow-2xs",
+                  luckyDirection
+                    ? "bg-amber-500/15 border-amber-500/50 text-amber-900 dark:text-amber-200"
+                    : palette.isLight ? "bg-[#FAF3E8] border-[#C9A67E]/70 text-[#5C3818]" : "bg-white/5 border-white/10 text-stone-300"
+                )}
+              >
+                <span className="flex items-center gap-1.5 truncate">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span className="truncate">
+                    {luckyDirection 
+                      ? (language === 'hi' ? `शुभ दिशा: ${luckyDirection.label} [${luckyDirection.rashi}]` : `Lucky: ${luckyDirection.label}`)
+                      : (language === 'hi' ? '✨ राशि अनुसार शुभ दिशा' : '✨ Find Lucky Direction')}
+                  </span>
                 </span>
-              </span>
-              <span className="text-[11px] font-black uppercase text-amber-600 dark:text-amber-400 shrink-0 ml-1">
-                {luckyDirection ? (language === 'hi' ? 'बदलें' : 'EDIT') : (language === 'hi' ? 'देखें' : 'FIND')}
-              </span>
-            </button>
+                <span className="text-[11px] font-black uppercase text-amber-600 dark:text-amber-400 shrink-0 ml-1">
+                  {luckyDirection ? (language === 'hi' ? 'बदलें' : 'EDIT') : (language === 'hi' ? 'देखें' : 'FIND')}
+                </span>
+              </button>
+
+              <button
+                onClick={() => {
+                  triggerHapticFeedback(ImpactStyle.Light);
+                  setShowSolarVerifyModal(true);
+                }}
+                className={cn(
+                  "px-2.5 py-1.5 rounded-xl border flex items-center gap-1 text-[11px] font-black uppercase tracking-wider shrink-0 transition-all active:scale-95 shadow-2xs",
+                  sunPos !== null
+                    ? (palette.isLight ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-amber-500/20 border-amber-500/40 text-amber-300")
+                    : (palette.isLight ? "bg-stone-100 border-stone-300 text-stone-600" : "bg-white/5 border-white/10 text-stone-400")
+                )}
+                title={language === 'hi' ? 'सूर्य द्वारा कंपास शुद्धता जांचें' : 'Verify Compass with Sun'}
+              >
+                <Sun className="w-3.5 h-3.5 text-amber-500" />
+                <span>{language === 'hi' ? 'सूर्य जांच' : 'Sun Check'}</span>
+              </button>
+            </div>
 
             {/* Center Heading Readout */}
             {selectedStyle === 'vedic_mandala' ? (
@@ -2775,7 +2849,7 @@ export const CompassView = () => {
             onPointerUp={handlePointerUp}
             weather={weather}
             location={location}
-            declination={declination}
+            declination={effectiveDeclination}
             useTrueNorth={useTrueNorth}
             onRecenter={handleRecenter}
             triggerHaptic={() => triggerHapticFeedback(ImpactStyle.Light)}
@@ -3216,6 +3290,66 @@ export const CompassView = () => {
                   </div>
                 </div>
 
+                {/* Custom Magnetic Declination Override */}
+                <div className={cn(
+                  "flex flex-col gap-2 text-xs font-bold pt-2 border-t",
+                  theme === 'light' ? "border-stone-200/60" : "border-white/5"
+                )}>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <Compass className="w-4 h-4 text-sky-500" />
+                      <span>{language === 'hi' ? 'चुंबकीय झुकाव (Declination)' : 'Magnetic Declination'}</span>
+                    </span>
+                    <span className={cn(
+                      "px-2 py-0.5 rounded-lg text-[11px] font-mono font-black border",
+                      customDeclination !== null
+                        ? "bg-amber-500/20 text-amber-500 border-amber-500/40"
+                        : "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
+                    )}>
+                      {effectiveDeclination >= 0 ? `+${effectiveDeclination.toFixed(1)}°` : `${effectiveDeclination.toFixed(1)}°`} ({customDeclination !== null ? (language === 'hi' ? 'मैनुअल' : 'Manual') : 'Auto'})
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => {
+                          const next = Math.max(-30, Math.round((effectiveDeclination - 0.5) * 10) / 10);
+                          setCustomDeclination(next);
+                          try { localStorage.setItem('com.spiritual.compass.custom_declination', next.toString()); } catch {}
+                          triggerHapticFeedback();
+                        }}
+                        className={cn("px-2.5 py-1 rounded-xl border text-xs font-black active:scale-95", theme === 'light' ? "bg-stone-100 border-stone-300 text-stone-800" : "bg-white/10 border-white/15 text-white")}
+                      >
+                        -0.5°
+                      </button>
+                      <button
+                        onClick={() => {
+                          const next = Math.min(30, Math.round((effectiveDeclination + 0.5) * 10) / 10);
+                          setCustomDeclination(next);
+                          try { localStorage.setItem('com.spiritual.compass.custom_declination', next.toString()); } catch {}
+                          triggerHapticFeedback();
+                        }}
+                        className={cn("px-2.5 py-1 rounded-xl border text-xs font-black active:scale-95", theme === 'light' ? "bg-stone-100 border-stone-300 text-stone-800" : "bg-white/10 border-white/15 text-white")}
+                      >
+                        +0.5°
+                      </button>
+                    </div>
+                    {customDeclination !== null && (
+                      <button
+                        onClick={() => {
+                          setCustomDeclination(null);
+                          try { localStorage.removeItem('com.spiritual.compass.custom_declination'); } catch {}
+                          triggerHapticFeedback();
+                          toast.success(language === 'hi' ? 'ऑटो WMM झुकाव बहाल हुआ' : 'Auto WMM Declination Restored');
+                        }}
+                        className="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[11px] font-black uppercase active:scale-95"
+                      >
+                        {language === 'hi' ? 'ऑटो रीसेट' : 'Reset Auto'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 {/* 100% Offline & Private Promise Badge Button */}
                 <div className={cn(
                   "flex items-center justify-between text-xs font-bold pt-2 border-t",
@@ -3321,7 +3455,7 @@ export const CompassView = () => {
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.18.0 (Build 63)</span>
+                  <span className="font-mono">v5.19.0 (Build 64)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>
@@ -3502,6 +3636,55 @@ export const CompassView = () => {
             onClose={() => setShowWidgetGuideModal(false)}
             language={language === 'hi' ? 'hi' : 'en'}
             onHaptic={triggerHapticFeedback}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Saved Bearings & Landmarks Modal */}
+      {showSavedBearingsModal && (
+        <React.Suspense fallback={null}>
+          <SavedBearingsModal
+            isOpen={showSavedBearingsModal}
+            onClose={() => setShowSavedBearingsModal(false)}
+            currentDeg={renderedHeading}
+            currentDirection={vastuInfo.name}
+            currentPada={`${currentPada.code} (${language === 'hi' ? currentPada.nameHi : currentPada.nameEn})`}
+            savedBearings={savedBearings}
+            onSaveBearing={(bearing) => {
+              setSavedBearings(prev => {
+                const next = [bearing, ...prev].slice(0, 15);
+                try { localStorage.setItem('com.spiritual.compass.saved_bearings', JSON.stringify(next)); } catch {}
+                return next;
+              });
+            }}
+            onDeleteBearing={(id) => {
+              setSavedBearings(prev => {
+                const next = prev.filter(item => item.id !== id);
+                try { localStorage.setItem('com.spiritual.compass.saved_bearings', JSON.stringify(next)); } catch {}
+                return next;
+              });
+            }}
+            onSelectTarget={(deg, name) => {
+              setTargetHeading(deg);
+              triggerHapticFeedback(ImpactStyle.Medium);
+              toast.success(language === 'hi' ? `लक्ष्य "${name}" (${deg}°) पर सेट` : `Locked "${name}" at ${deg}°`);
+            }}
+            language={language}
+            theme={theme}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Interactive Solar Compass Verification Modal */}
+      {showSolarVerifyModal && (
+        <React.Suspense fallback={null}>
+          <SolarVerifyModal
+            isOpen={showSolarVerifyModal}
+            onClose={() => setShowSolarVerifyModal(false)}
+            sunAzimuth={sunPos}
+            currentHeading={renderedHeading}
+            language={language}
+            theme={theme}
           />
         </React.Suspense>
       )}
