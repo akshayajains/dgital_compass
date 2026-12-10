@@ -351,7 +351,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           {/* w-full h-full fills the same bounding box as the rotating dial exactly */}
           <div className="w-full h-full relative flex items-center justify-center">
             <svg
-              className="absolute inset-0 w-full h-full drop-shadow-[0_4px_14px_rgba(0,0,0,0.95)]"
+              className="absolute inset-0 w-full h-full"
               viewBox="0 0 200 200"
               style={{ pointerEvents: 'none' }}
             >
@@ -632,7 +632,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                     { cx: 16, cy: 100, isMajor: true },
                     { cx: 40, cy: 40, isMajor: false },
                   ].map((gem, gIdx) => (
-                    <g key={gIdx} className="drop-shadow-[0_2px_6px_rgba(60,25,5,0.75)]">
+                    <g key={gIdx} className="">
                       <circle cx={gem.cx} cy={gem.cy} r={gem.isMajor ? "5.5" : "4.2"} fill="#4A2A08" />
                       <circle cx={gem.cx} cy={gem.cy} r={gem.isMajor ? "4.5" : "3.4"} fill="#FDE047" stroke="#92400E" strokeWidth="0.6" />
                       <circle cx={gem.cx} cy={gem.cy} r={gem.isMajor ? "3.2" : "2.4"} fill="url(#shahi-ruby-gem)" />
@@ -731,7 +731,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                           strokeWidth={isCurrent ? '1.0' : '0.4'}
                           className={cn(
                             "transition-all duration-300",
-                            isCurrent && "filter drop-shadow-[0_0_4px_rgba(255,255,255,0.6)]"
+                            isCurrent && ""
                           )}
                         />
                         {/* Element Label Centered inside Arc */}
@@ -795,10 +795,10 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 ))}
 
                 {/* Cardinal Direction Labels inside the Sacred Lotus (Localized) */}
-                <text x="100" y="46" textAnchor="middle" fill="#EF4444" fontSize="4.2" fontWeight="900" className="drop-shadow-[0_0_6px_#ef4444]">{isHi ? 'उत्तर' : 'NORTH'}</text>
-                <text x="151" y="101.5" textAnchor="middle" fill="#FDE047" fontSize="4.2" fontWeight="900" className="drop-shadow-[0_0_6px_rgba(245,158,11,0.7)]">{isHi ? 'पूर्व' : 'EAST'}</text>
-                <text x="100" y="157" textAnchor="middle" fill="#FDE047" fontSize="4.2" fontWeight="900" className="drop-shadow-[0_0_6px_rgba(245,158,11,0.7)]">{isHi ? 'दक्षिण' : 'SOUTH'}</text>
-                <text x="45" y="101.5" textAnchor="middle" fill="#FDE047" fontSize="4.2" fontWeight="900" className="drop-shadow-[0_0_6px_rgba(245,158,11,0.7)]">{isHi ? 'पश्चिम' : 'WEST'}</text>
+                <text x="100" y="46" textAnchor="middle" fill="#EF4444" fontSize="4.2" fontWeight="900" className="">{isHi ? 'उत्तर' : 'NORTH'}</text>
+                <text x="151" y="101.5" textAnchor="middle" fill="#FDE047" fontSize="4.2" fontWeight="900" className="">{isHi ? 'पूर्व' : 'EAST'}</text>
+                <text x="100" y="157" textAnchor="middle" fill="#FDE047" fontSize="4.2" fontWeight="900" className="">{isHi ? 'दक्षिण' : 'SOUTH'}</text>
+                <text x="45" y="101.5" textAnchor="middle" fill="#FDE047" fontSize="4.2" fontWeight="900" className="">{isHi ? 'पश्चिम' : 'WEST'}</text>
 
                 {/* Central Sacred Sri Yantra Concentric Rings & Interlocking Triangles */}
                 <circle cx="100" cy="100" r="26" fill="rgba(11, 19, 27, 0.85)" stroke="#F59E0B" strokeWidth="0.75" />
@@ -883,7 +883,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                         )} />
                         <span className={cn(
                           "text-[11px] font-black tracking-wide leading-none",
-                          isLightDial ? "text-[#78350F]" : "text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+                          isLightDial ? "text-[#78350F]" : "text-amber-300"
                         )}>
                           {isHi ? 'मंदिर' : 'Temple'}
                         </span>
@@ -906,7 +906,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                         )} />
                         <span className={cn(
                           "text-[11px] font-black tracking-wide leading-none",
-                          isLightDial ? "text-[#9A3412]" : "text-orange-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+                          isLightDial ? "text-[#9A3412]" : "text-orange-300"
                         )}>
                           {isHi ? 'रसोई' : 'Kitchen'}
                         </span>
@@ -929,7 +929,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                         )} />
                         <span className={cn(
                           "text-[11px] font-black tracking-wide leading-none",
-                          isLightDial ? "text-[#713F12]" : "text-yellow-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+                          isLightDial ? "text-[#713F12]" : "text-yellow-300"
                         )}>
                           {isHi ? 'शयन' : 'Master'}
                         </span>
@@ -952,7 +952,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                         )} />
                         <span className={cn(
                           "text-[11px] font-black tracking-wide leading-none",
-                          isLightDial ? "text-[#0C4A6E]" : "text-sky-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+                          isLightDial ? "text-[#0C4A6E]" : "text-sky-300"
                         )}>
                           {isHi ? 'अतिथि' : 'Guest'}
                         </span>
@@ -997,12 +997,12 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
               <div className={cn("flex flex-col items-center select-none", degMt)}>
                 <span className={cn(
                   "font-mono font-bold text-[0.6rem] sm:text-[0.66rem] tracking-tight leading-none",
-                  styleId === 'royal_gold' ? "text-[#3D2E05] font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.75)]" :
-                  styleId === 'vedic_mandala' ? "text-[#FDE047] font-black drop-shadow-[0_0_6px_rgba(245,158,11,0.6)]" :
-                  styleId === 'sandalwood' ? "text-[#4A2810] font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]" :
-                  variantId === 'ios_white' ? "text-[#0F172A] font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]" :
-                  isGraphite ? "text-slate-200 font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" :
-                  activeVariant?.degreeColor ? activeVariant.degreeColor : "text-stone-200 font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
+                  styleId === 'royal_gold' ? "text-[#3D2E05] font-black" :
+                  styleId === 'vedic_mandala' ? "text-[#FDE047] font-black" :
+                  styleId === 'sandalwood' ? "text-[#4A2810] font-black" :
+                  variantId === 'ios_white' ? "text-[#0F172A] font-black" :
+                  isGraphite ? "text-slate-200 font-bold" :
+                  activeVariant?.degreeColor ? activeVariant.degreeColor : "text-stone-200 font-bold"
                 )}>
                   {deg}
                 </span>
@@ -1032,8 +1032,8 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                     <span className={cn(
                       "font-serif font-black tracking-tight leading-none",
                       pt.isNorth
-                        ? "text-[#8C1D24] text-lg font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)] scale-105"
-                        : "text-[#3D2512] text-sm font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]"
+                        ? "text-[#8C1D24] text-lg font-black scale-105"
+                        : "text-[#3D2512] text-sm font-black"
                     )}>
                       {pt.label}
                     </span>
@@ -1065,9 +1065,9 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                         "font-black tracking-tight leading-none whitespace-nowrap",
                         isCardinal
                           ? pt.isNorth
-                            ? "text-[#8C1D24] text-base font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]"
-                            : "text-[#3D2E05] text-base font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)]"
-                          : "text-[#5C4A2A] text-[13px] font-bold drop-shadow-[0_1px_1px_rgba(255,255,255,0.5)]"
+                            ? "text-[#8C1D24] text-base font-black"
+                            : "text-[#3D2E05] text-base font-black"
+                          : "text-[#5C4A2A] text-[13px] font-bold"
                       )}>
                         {pt.label}
                       </span>
@@ -1097,31 +1097,31 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                         isCardinal
                           ? cn(
                               isNorth
-                                ? (styleId === 'vedic_mandala' ? "text-red-500 text-lg font-black drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]"
-                                  : "text-red-500 text-lg font-black drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]")
+                                ? (styleId === 'vedic_mandala' ? "text-red-500 text-lg font-black"
+                                  : "text-red-500 text-lg font-black")
                                 : pt.code === 'S'
-                                  ? (styleId === 'vedic_mandala' ? "text-[#FDE047] text-lg font-black drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]"
-                                    : styleId === 'satellite_earth' ? "text-[#06B6D4] text-lg font-black drop-shadow-[0_0_8px_#06b6d4]"
-                                    : variantId === 'ios_nautical' ? "text-[#5C4A2A] text-lg font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.5)]"
-                                    : variantId === 'ios_white' ? "text-[#0F172A] text-lg font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
-                                    : isGraphite ? "text-cyan-300 text-lg font-black drop-shadow-[0_0_8px_#06b6d4]"
-                                    : "text-cyan-400 text-lg font-black drop-shadow-[0_0_8px_#22d3ee]")
+                                  ? (styleId === 'vedic_mandala' ? "text-[#FDE047] text-lg font-black"
+                                    : styleId === 'satellite_earth' ? "text-[#06B6D4] text-lg font-black"
+                                    : variantId === 'ios_nautical' ? "text-[#5C4A2A] text-lg font-black"
+                                    : variantId === 'ios_white' ? "text-[#0F172A] text-lg font-black"
+                                    : isGraphite ? "text-cyan-300 text-lg font-black"
+                                    : "text-cyan-400 text-lg font-black")
                                   : pt.code === 'E'
-                                  ? (styleId === 'vedic_mandala' ? "text-[#FDE047] text-lg font-black drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]"
-                                    : styleId === 'satellite_earth' ? "text-[#10B981] text-lg font-black drop-shadow-[0_0_8px_#10b981]"
-                                    : variantId === 'ios_nautical' ? "text-[#5C4A2A] text-lg font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.5)]"
-                                    : variantId === 'ios_white' ? "text-[#0F172A] text-lg font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
-                                    : isGraphite ? "text-emerald-400 text-lg font-black drop-shadow-[0_0_8px_#10b981]"
-                                    : "text-emerald-400 text-lg font-black drop-shadow-[0_0_8px_#34d399]")
-                                  : (styleId === 'vedic_mandala' ? "text-[#FDE047] text-lg font-black drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]"
-                                    : styleId === 'satellite_earth' ? "text-[#A78BFA] text-lg font-black drop-shadow-[0_0_8px_#a78bfa]"
-                                    : variantId === 'ios_nautical' ? "text-[#5C4A2A] text-lg font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.5)]"
-                                    : variantId === 'ios_white' ? "text-[#0F172A] text-lg font-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
-                                    : isGraphite ? "text-amber-400 text-lg font-black drop-shadow-[0_0_8px_#f59e0b]"
-                                    : "text-amber-400 text-lg font-black drop-shadow-[0_0_8px_#fbbf24]")
+                                  ? (styleId === 'vedic_mandala' ? "text-[#FDE047] text-lg font-black"
+                                    : styleId === 'satellite_earth' ? "text-[#10B981] text-lg font-black"
+                                    : variantId === 'ios_nautical' ? "text-[#5C4A2A] text-lg font-black"
+                                    : variantId === 'ios_white' ? "text-[#0F172A] text-lg font-black"
+                                    : isGraphite ? "text-emerald-400 text-lg font-black"
+                                    : "text-emerald-400 text-lg font-black")
+                                  : (styleId === 'vedic_mandala' ? "text-[#FDE047] text-lg font-black"
+                                    : styleId === 'satellite_earth' ? "text-[#A78BFA] text-lg font-black"
+                                    : variantId === 'ios_nautical' ? "text-[#5C4A2A] text-lg font-black"
+                                    : variantId === 'ios_white' ? "text-[#0F172A] text-lg font-black"
+                                    : isGraphite ? "text-amber-400 text-lg font-black"
+                                    : "text-amber-400 text-lg font-black")
                             )
-                          : (styleId === 'vedic_mandala' ? "text-[#F59E0B] text-sm font-bold drop-shadow-[0_0_4px_rgba(245,158,11,0.5)]"
-                            : styleId === 'satellite_earth' ? "text-slate-400 text-sm drop-shadow-[0_0_4px_#94a3b8]"
+                          : (styleId === 'vedic_mandala' ? "text-[#F59E0B] text-sm font-bold"
+                            : styleId === 'satellite_earth' ? "text-slate-400 text-sm"
                             : variantId === 'ios_nautical' ? "text-[#8C7A5A] text-sm"
                             : variantId === 'ios_white' ? "text-slate-500 text-sm"
                             : isGraphite ? "text-slate-500 text-sm"
@@ -1178,7 +1178,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           {targetBearing !== null && targetBearing !== undefined && !isQiblaMode && (
             <div className="absolute inset-0 flex justify-center pointer-events-none" style={{ transform: `rotate(${targetBearing}deg)` }}>
               <div className="flex flex-col items-center mt-3 z-30 animate-pulse">
-                <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[9px] border-t-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.9)]" />
+                <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[9px] border-t-amber-400" />
                 <span className="px-1.5 py-0.5 mt-0.5 rounded-full text-[12px] font-black bg-amber-500 text-stone-950 shadow-md">
                   {Math.round(targetBearing)}°
                 </span>
@@ -1206,7 +1206,6 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 height="22"
                 viewBox="0 0 24 24"
                 fill="none"
-                style={{ filter: 'drop-shadow(0 0 6px rgba(0,240,255,0.9))' }}
               >
                 <rect x="9" y="9" width="6" height="6" rx="1" fill="#00F0FF" stroke="#0891B2" strokeWidth="0.5" />
                 <rect x="2" y="10.5" width="6" height="3" rx="0.5" fill="#164E63" stroke="#00F0FF" strokeWidth="0.3" />
@@ -1234,7 +1233,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 height="14"
                 viewBox="0 0 24 24"
                 fill="none"
-                style={{ opacity: 0.55, filter: 'drop-shadow(0 0 4px rgba(0,240,255,0.6))' }}
+                style={{ opacity: 0.55 }}
               >
                 <rect x="9" y="9" width="6" height="6" rx="1" fill="#22D3EE" stroke="#0891B2" strokeWidth="0.5" />
                 <rect x="2" y="10.5" width="6" height="3" rx="0.5" fill="#0E7490" stroke="#22D3EE" strokeWidth="0.3" />
@@ -1253,12 +1252,12 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           
           {/* 1. Ornate Spear Needle (Nautical) */}
           {activeVariant?.needleType === 'ornate_spear' && (
-            <svg className="w-full h-full p-2.5 drop-shadow-[0_8px_24px_rgba(78,53,36,0.95)]" viewBox="0 0 200 200">
-              <polygon points={`100,${apexY} 88,100 100,88`} fill="#EF4444" className="drop-shadow-[0_0_16px_rgba(239,68,68,0.85)]" />
+            <svg className="w-full h-full p-2.5" viewBox="0 0 200 200">
+              <polygon points={`100,${apexY} 88,100 100,88`} fill="#EF4444" className="" />
               <polygon points={`100,${apexY} 112,100 100,88`} fill="#B91C1C" />
               <line x1="100" y1={apexY} x2="100" y2="88" stroke="#FDE047" strokeWidth="1.6" />
 
-              <circle cx="100" cy="100" r="15" fill="none" stroke="#C29B70" strokeWidth="2.5" className="drop-shadow-md" />
+              <circle cx="100" cy="100" r="15" fill="none" stroke="#C29B70" strokeWidth="2.5" className="" />
               <circle cx="100" cy="100" r="12" fill="none" stroke="#FDE047" strokeWidth="0.8" opacity="0.8" />
             </svg>
           )}
@@ -1267,17 +1266,17 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
           {/* 7. Satellite Earth 3D Needle */}
           {styleId === 'satellite_earth' && (
-            <svg className="w-full h-full p-2.5 drop-shadow-[0_12px_32px_rgba(0,0,0,0.95)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2.5" viewBox="0 0 200 200">
               {/* North Red Spear with Cyan Pointer */}
-              <polygon points={`100,${apexY} 86,100 100,96`} fill="#EF4444" className="drop-shadow-[0_0_15px_rgba(239,68,68,0.8)]" />
+              <polygon points={`100,${apexY} 86,100 100,96`} fill="#EF4444" className="" />
               <polygon points={`100,${apexY} 114,100 100,96`} fill="#B91C1C" />
-              <line x1="100" y1={apexY} x2="100" y2="60" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_6px_#00f0ff]" />
+              <line x1="100" y1={apexY} x2="100" y2="60" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" className="" />
             </svg>
           )}
 
           {/* 8. Vedic 32 Devta Sacred Surya Trishul & Sudarshana Lance Needle */}
           {styleId === 'vedic_mandala' && (
-            <svg className="w-full h-full p-2.5 drop-shadow-[0_8px_24px_rgba(0,0,0,0.95)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2.5" viewBox="0 0 200 200">
               <defs>
                 <linearGradient id="vedicTrishulGold" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#FFF2A3" />
@@ -1297,11 +1296,11 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
               {/* North Sacred Multifaceted Spear */}
               {/* Left facet - Bright Gold */}
-              <polygon points={`100,${apexY} 90,100 100,95`} fill="#FDE047" className="drop-shadow-[0_0_12px_rgba(245,158,11,0.6)]" />
+              <polygon points={`100,${apexY} 90,100 100,95`} fill="#FDE047" className="" />
               {/* Right facet - Deep Antique Gold */}
               <polygon points={`100,${apexY} 110,100 100,95`} fill="#D97706" />
               {/* Vermilion Ruby Center Spine */}
-              <line x1="100" y1={apexY + 2} x2="100" y2="95" stroke="url(#vedicRubySpine)" strokeWidth="2.2" strokeLinecap="round" className="drop-shadow-[0_0_8px_#ef4444]" />
+              <line x1="100" y1={apexY + 2} x2="100" y2="95" stroke="url(#vedicRubySpine)" strokeWidth="2.2" strokeLinecap="round" className="" />
 
               {/* Sacred Trishul (Trident) Wings at Apex */}
               {/* Left Wing */}
@@ -1310,7 +1309,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 fill="url(#vedicTrishulGold)"
                 stroke="#B45309"
                 strokeWidth="0.4"
-                className="drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]"
+                className=""
               />
               {/* Right Wing */}
               <path
@@ -1318,13 +1317,13 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 fill="url(#vedicTrishulGold)"
                 stroke="#B45309"
                 strokeWidth="0.4"
-                className="drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]"
+                className=""
               />
               {/* Center Trishul Diamond Finial */}
               <polygon points={`100,${apexY} 96.5,${apexY + 6} 100,${apexY + 9} 103.5,${apexY + 6}`} fill="#FFF7ED" stroke="#F59E0B" strokeWidth="0.5" />
 
               {/* Sudarshana Chakra Center Pivot */}
-              <circle cx="100" cy="100" r="16" fill="none" stroke="#F59E0B" strokeWidth="1.8" className="drop-shadow-[0_0_12px_rgba(245,158,11,0.9)]" />
+              <circle cx="100" cy="100" r="16" fill="none" stroke="#F59E0B" strokeWidth="1.8" className="" />
               <circle cx="100" cy="100" r="13" fill="none" stroke="#FDE047" strokeWidth="0.6" strokeDasharray="2 1.5" />
               {/* 8 Chakra Spokes */}
               {Array.from({ length: 8 }).map((_, i) => (
@@ -1340,14 +1339,14 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 />
               ))}
               {/* Ruby Gem Bindu at Center */}
-              <circle cx="100" cy="100" r="6.5" fill="url(#vedicRubyGem)" stroke="#FDE047" strokeWidth="0.8" className="drop-shadow-[0_0_6px_#ef4444]" />
+              <circle cx="100" cy="100" r="6.5" fill="url(#vedicRubyGem)" stroke="#FDE047" strokeWidth="0.8" className="" />
               <circle cx="100" cy="100" r="2" fill="#FEF08A" />
             </svg>
           )}
 
           {/* 9. Sandalwood Authentic Ornate 3D Faceted Needle (matching user reference) */}
           {styleId === 'sandalwood' && (
-            <svg className="w-full h-full p-2 drop-shadow-[0_10px_25px_rgba(62,35,12,0.95)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2" viewBox="0 0 200 200">
               <defs>
                 {/* Authentic Sandalwood Wood Grain / Gold Border Gradient */}
                 <linearGradient id="chandan-wood-border" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -1427,7 +1426,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 stroke="#FFFFFF"
                 strokeWidth="2.4"
                 strokeLinecap="round"
-                className="drop-shadow-[0_0_3px_#ffffff]"
+                className=""
               />
 
               {/* 5. Crescent Crossguard Wings at Base (sitting right atop the reticle) */}
@@ -1436,7 +1435,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 fill="url(#chandan-crescent-wing)"
                 stroke="#5C3615"
                 strokeWidth="0.6"
-                className="drop-shadow-md"
+                className=""
               />
 
               {/* Base Mount Pedestal */}
@@ -1444,7 +1443,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
               {/* 6. Concentric Jewel Eye Center Pivot Collet */}
               {/* Outer Golden Bronze Ring */}
-              <circle cx="100" cy="87.5" r="7.5" fill="url(#chandan-gold-hub)" stroke="#5C3615" strokeWidth="0.7" className="drop-shadow-sm" />
+              <circle cx="100" cy="87.5" r="7.5" fill="url(#chandan-gold-hub)" stroke="#5C3615" strokeWidth="0.7" className="" />
               {/* Ivory Bezel Inset */}
               <circle cx="100" cy="87.5" r="5.6" fill="#FFFDF7" stroke="#92400E" strokeWidth="0.4" />
               {/* Radiant Amber-Gold Iris */}
@@ -1458,9 +1457,9 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
           {/* 10. iOS Clean Precision Needle (Red North Half Only) */}
           {activeVariant?.needleType === 'ios_needle' && (
-            <svg className="w-full h-full p-2.5 drop-shadow-[0_8px_24px_rgba(0,0,0,0.5)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2.5" viewBox="0 0 200 200">
               {/* North Red Spear */}
-              <polygon points={`100,${apexY} 88,100 100,94`} fill="#EF4444" className="drop-shadow-[0_0_12px_rgba(239,68,68,0.6)]" />
+              <polygon points={`100,${apexY} 88,100 100,94`} fill="#EF4444" className="" />
               <polygon points={`100,${apexY} 112,100 100,94`} fill="#B91C1C" />
               {/* White center line */}
               <line x1="100" y1={apexY} x2="100" y2="94" stroke="#FFFFFF" strokeWidth="1.4" />
@@ -1472,7 +1471,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
           {/* 10b. Metal Needle (Silver/Dark classic Half Needle) */}
           {activeVariant?.needleType === 'metal_needle' && (
-            <svg className="w-full h-full p-2.5 drop-shadow-[0_8px_24px_rgba(0,0,0,0.65)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2.5" viewBox="0 0 200 200">
               <defs>
                 <linearGradient id="metal-n-l" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#FFFFFF" />
@@ -1486,7 +1485,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 </linearGradient>
               </defs>
               {/* North Silver/Titanium Spear - Light Facet */}
-              <polygon points={`100,${apexY} 88,98 100,95`} fill="url(#metal-n-l)" className="drop-shadow-[0_0_10px_rgba(255,255,255,0.4)]" />
+              <polygon points={`100,${apexY} 88,98 100,95`} fill="url(#metal-n-l)" className="" />
               {/* North Silver/Titanium Spear - Shadow Facet */}
               <polygon points={`100,${apexY} 112,98 100,95`} fill="url(#metal-n-r)" />
               {/* Precision Specular Center Ridge */}
@@ -1505,7 +1504,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           {/* 11. Imperial Royal Gold Needle — Handcrafted 24K Gold with Faceted Ruby Spire & Gems */}
           {/* 11. Shahi (Royal Gold) Navratna Masterpiece Needle — 24K Sculpted Gold with Emeralds, Rubies & Diamond Crown */}
           {styleId === 'royal_gold' && (
-            <svg className="w-full h-full p-2 drop-shadow-[0_16px_36px_rgba(40,20,5,0.95)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2" viewBox="0 0 200 200">
               <defs>
                 {/* 24K Polished Gold Blade Gradients */}
                 <linearGradient id="shahi-gold-blade-l" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -1579,18 +1578,18 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
               {/* Left Wing & Emerald */}
               <path d="M 84,98 C 76,94 76,84 84,82 C 89,84 89,94 84,98 Z" fill="#FFE680" stroke="#78350F" strokeWidth="0.8" />
               <circle cx="82" cy="88" r="4.2" fill="#D4AF37" stroke="#5A3205" strokeWidth="0.6" />
-              <circle cx="82" cy="88" r="3.2" fill="url(#shahi-emerald-cabochon)" stroke="#064E3B" strokeWidth="0.5" className="drop-shadow-[0_0_8px_#10b981]" />
+              <circle cx="82" cy="88" r="3.2" fill="url(#shahi-emerald-cabochon)" stroke="#064E3B" strokeWidth="0.5" className="" />
               <ellipse cx="81" cy="86.8" rx="0.9" ry="0.6" fill="#FFFFFF" opacity="0.95" />
 
               {/* Right Wing & Emerald */}
               <path d="M 116,98 C 124,94 124,84 116,82 C 111,84 111,94 116,98 Z" fill="#FFE680" stroke="#78350F" strokeWidth="0.8" />
               <circle cx="118" cy="88" r="4.2" fill="#D4AF37" stroke="#5A3205" strokeWidth="0.6" />
-              <circle cx="118" cy="88" r="3.2" fill="url(#shahi-emerald-cabochon)" stroke="#064E3B" strokeWidth="0.5" className="drop-shadow-[0_0_8px_#10b981]" />
+              <circle cx="118" cy="88" r="3.2" fill="url(#shahi-emerald-cabochon)" stroke="#064E3B" strokeWidth="0.5" className="" />
               <ellipse cx="117" cy="86.8" rx="0.9" ry="0.6" fill="#FFFFFF" opacity="0.95" />
 
               {/* Embedded Faceted Royal Pigeon-Blood Ruby Dagger Blade */}
               {/* Left Ruby Facet */}
-              <polygon points={`100,${apexY + 5} 93,52 95,86 100,88`} fill="url(#shahi-ruby-lance-l)" className="drop-shadow-[0_0_10px_rgba(225,29,72,0.9)]" />
+              <polygon points={`100,${apexY + 5} 93,52 95,86 100,88`} fill="url(#shahi-ruby-lance-l)" className="" />
               {/* Right Ruby Facet */}
               <polygon points={`100,${apexY + 5} 107,52 105,86 100,88`} fill="url(#shahi-ruby-lance-r)" />
 
@@ -1603,20 +1602,20 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
               <circle cx="98.5" cy={apexY + 16} r="1.3" fill="#FFFFFF" opacity="0.95" />
 
               {/* Royal Teardrop Ruby right below Diamond Apex */}
-              <path d={`M 100,${apexY + 4} C 97,${apexY + 8} 97,${apexY + 12} 100,${apexY + 14} C 103,${apexY + 12} 103,${apexY + 8} 100,${apexY + 4} Z`} fill="url(#shahi-ruby-cabochon)" stroke="#FFE680" strokeWidth="0.5" className="drop-shadow-[0_0_6px_#ef4444]" />
+              <path d={`M 100,${apexY + 4} C 97,${apexY + 8} 97,${apexY + 12} 100,${apexY + 14} C 103,${apexY + 12} 103,${apexY + 8} 100,${apexY + 4} Z`} fill="url(#shahi-ruby-cabochon)" stroke="#FFE680" strokeWidth="0.5" className="" />
 
               {/* Apex Diamond Crown Finial (Koh-i-Noor Star Diamond) */}
-              <polygon points={`100,${apexY - 2} 97,${apexY + 3} 100,${apexY + 6} 103,${apexY + 3}`} fill="url(#shahi-diamond)" stroke="#FDE047" strokeWidth="0.6" className="drop-shadow-[0_0_8px_#ffffff]" />
+              <polygon points={`100,${apexY - 2} 97,${apexY + 3} 100,${apexY + 6} 103,${apexY + 3}`} fill="url(#shahi-diamond)" stroke="#FDE047" strokeWidth="0.6" className="" />
               <circle cx="100" cy={`${apexY + 2}`} r="1" fill="#FFFFFF" />
 
               {/* === NAVRATNA PIVOT MEDALLION (Emerald & Ruby Bezel Settings) === */}
               {/* 24K Gold Coin-Edge Hub */}
-              <circle cx="100" cy="100" r="17" fill="none" stroke="#FFE680" strokeWidth="2" strokeDasharray="1.5 1.5" className="drop-shadow-[0_0_12px_rgba(212,175,55,0.8)]" />
+              <circle cx="100" cy="100" r="17" fill="none" stroke="#FFE680" strokeWidth="2" strokeDasharray="1.5 1.5" className="" />
               <circle cx="100" cy="100" r="14" fill="#D4AF37" stroke="#5A3205" strokeWidth="0.8" />
               <circle cx="100" cy="100" r="11" fill="#1E0F04" />
 
               {/* Central Star Ruby Gemstone */}
-              <circle cx="100" cy="100" r="8.5" fill="url(#shahi-ruby-cabochon)" stroke="#FFE680" strokeWidth="1" className="drop-shadow-[0_0_14px_rgba(225,29,72,0.95)]" />
+              <circle cx="100" cy="100" r="8.5" fill="url(#shahi-ruby-cabochon)" stroke="#FFE680" strokeWidth="1" className="" />
               {/* 6-Ray Asterism Star Light Refraction */}
               <line x1="92.5" y1="100" x2="107.5" y2="100" stroke="#FFA4B6" strokeWidth="0.8" opacity="0.9" />
               <line x1="96.2" y1="93.5" x2="103.8" y2="106.5" stroke="#FFA4B6" strokeWidth="0.8" opacity="0.9" />
@@ -1627,7 +1626,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
           {/* 11b. Graphite Titanium Needle — sleek brushed-titanium chiseled needle with Faceted Ruby Tip */}
           {activeVariant?.needleType === 'graphite_needle' && (
-            <svg className="w-full h-full p-2.5 drop-shadow-[0_10px_28px_rgba(0,0,0,0.75)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2.5" viewBox="0 0 200 200">
               <defs>
                 <linearGradient id="gr-n-light" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#FFFFFF" />
@@ -1647,7 +1646,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 </linearGradient>
               </defs>
               {/* North brushed-titanium faceted spear - Light side */}
-              <polygon points={`100,${apexY} 88,98 100,95`} fill="url(#gr-n-light)" className="drop-shadow-[0_0_12px_rgba(255,255,255,0.45)]" />
+              <polygon points={`100,${apexY} 88,98 100,95`} fill="url(#gr-n-light)" className="" />
               {/* North brushed-titanium faceted spear - Shadow side */}
               <polygon points={`100,${apexY} 112,98 100,95`} fill="url(#gr-n-dark)" />
               {/* Razor-sharp central specular ridge line */}
@@ -1665,7 +1664,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
           {/* 12. 3D Bicolor Delta Arrow — all color_palette variants in their respective theme colors */}
           {activeVariant?.needleType === 'delta_bicolor' && (
-            <svg className="w-full h-full p-2.5 drop-shadow-[0_12px_28px_rgba(0,0,0,0.95)]" viewBox="0 0 200 200">
+            <svg className="w-full h-full p-2.5" viewBox="0 0 200 200">
               <defs>
                 {/* Left facet gradient: tailored per variant to maintain ideal contrast and metallic sheen */}
                 <linearGradient id={`needleTheme-${activeVariant.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -1717,7 +1716,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 }
                 strokeWidth="0.8"
                 strokeLinejoin="round"
-                className="drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
+                className=""
               />
               {/* Right wing (Crimson Red) */}
               <polygon
@@ -1726,7 +1725,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 stroke="#7F1D1D"
                 strokeWidth="0.8"
                 strokeLinejoin="round"
-                className="drop-shadow-[0_4px_16px_rgba(239,68,68,0.7)]"
+                className=""
               />
               {/* Center spine highlight */}
               <line x1="100" y1={apexY + 2} x2="100" y2="64" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" opacity="0.95" />
@@ -1744,7 +1743,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
               "absolute w-14 h-14 rounded-full pointer-events-none transition-transform duration-75 ease-out",
               isDeviceFlat
                 ? "border-2 border-emerald-400 bg-emerald-400/10 shadow-[0_0_18px_rgba(16,185,129,0.85)] scale-100 opacity-95 z-20"
-                : "border-[1.5px] border-stone-400/60 dark:border-white/50 bg-white/5 dark:bg-white/[0.04] backdrop-blur-[1px] opacity-80 z-20"
+                : "border-[1.5px] border-stone-400/60 dark:border-white/50 bg-white/5 dark:bg-white/[0.04] opacity-80 z-20"
             )}
             style={{
               transform: `translate(${outerCircleX}px, ${outerCircleY}px)`,
@@ -1770,7 +1769,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                   {/* Micro Recenter Reticle Dot */}
                   <span className="absolute bottom-1 w-1 h-1 rounded-full bg-emerald-400/60" />
                 </div>
-                <div className="text-center select-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+                <div className="text-center select-none">
                   <span className="text-xl sm:text-2xl font-black font-mono tracking-tight text-white">
                     {displayHeading !== null ? Math.round(displayHeading) : 0}° {get8CardinalName(displayHeading)}
                   </span>
@@ -1783,7 +1782,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                 <div className="absolute -bottom-1 w-2.5 h-2.5 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-800 border border-[#FFE680] shadow-[0_0_8px_#10b981]" />
                 <div className="absolute -left-1 w-2.5 h-2.5 rounded-full bg-gradient-to-br from-rose-400 to-rose-800 border border-[#FFE680] shadow-[0_0_8px_#e11d48]" />
                 <div className="absolute -right-1 w-2.5 h-2.5 rounded-full bg-gradient-to-br from-rose-400 to-rose-800 border border-[#FFE680] shadow-[0_0_8px_#e11d48]" />
-                <span className="text-[13px] font-black leading-none text-[#FFFDF0] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{displayAngle}°</span>
+                <span className="text-[13px] font-black leading-none text-[#FFFDF0]">{displayAngle}°</span>
                 <span className="text-[12px] font-bold uppercase tracking-widest text-[#FDE047] mt-0.5">{get8CardinalName(displayHeading)}</span>
               </div>
             ) : isGraphite ? (
@@ -1796,7 +1795,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
 
                 {/* Floating Bullseye Bubble */}
                 {/* Level bubble removed from center cap */}
-                <span className={cn("text-[14px] font-black font-mono leading-none z-10 drop-shadow-md", isDeviceFlat ? "text-emerald-100" : "text-slate-100")}>
+                <span className={cn("text-[14px] font-black font-mono leading-none z-10", isDeviceFlat ? "text-emerald-100" : "text-slate-100")}>
                   {displayAngle}°
                 </span>
                 <span className={cn("text-[12px] font-black uppercase tracking-widest mt-0.5 z-10", isDeviceFlat ? "text-emerald-400" : "text-slate-300")}>
@@ -1862,7 +1861,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
                   : "border-[#8C6239] bg-gradient-to-br from-[#FFFDF7] via-[#FAF3E8] to-[#EAD9C2] text-[#3D2512]"
               )}>
                 {/* Level bubble removed from center cap */}
-                <span className="text-[15px] font-black leading-none font-serif z-10 text-[#3D2512] drop-shadow-sm">{displayAngle}°</span>
+                <span className="text-[15px] font-black leading-none font-serif z-10 text-[#3D2512]">{displayAngle}°</span>
                 <span className={cn("text-[12px] font-black uppercase tracking-wider mt-0.5 z-10", isDeviceFlat ? "text-emerald-700" : "text-red-700")}>
                   {isDeviceFlat ? (isHi ? 'समतल' : 'LEVEL') : 'N'}
                 </span>

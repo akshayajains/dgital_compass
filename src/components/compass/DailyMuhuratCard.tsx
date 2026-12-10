@@ -17,7 +17,7 @@ interface DailyMuhuratCardProps {
   className?: string;
 }
 
-export const DailyMuhuratCard: React.FC<DailyMuhuratCardProps> = ({
+const DailyMuhuratCardBase: React.FC<DailyMuhuratCardProps> = ({
   language,
   theme,
   sunriseHour = 6.35,
@@ -294,3 +294,13 @@ export const DailyMuhuratCard: React.FC<DailyMuhuratCardProps> = ({
     </div>
   );
 };
+
+export const DailyMuhuratCard = React.memo(
+  DailyMuhuratCardBase,
+  (prev, next) =>
+    prev.language === next.language &&
+    prev.theme === next.theme &&
+    prev.sunriseHour === next.sunriseHour &&
+    prev.sunsetHour === next.sunsetHour &&
+    prev.className === next.className
+);

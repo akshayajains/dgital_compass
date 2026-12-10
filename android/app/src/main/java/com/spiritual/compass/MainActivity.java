@@ -43,7 +43,7 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     private final float[] orientationAngles = new float[3];
     private boolean hasGravity = false;
     private boolean hasMag = false;
-    private boolean hasRotationVectorFix = false;
+    private volatile boolean hasRotationVectorFix = false;
 
     private float latestHeading = -1f;
     private float latestPitch = 0f;

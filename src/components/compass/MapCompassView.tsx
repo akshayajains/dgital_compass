@@ -134,8 +134,11 @@ export const MapCompassView: React.FC<Props> = ({
                       className="w-full h-full object-cover select-none pointer-events-none"
                       loading="lazy"
                       onError={(e) => {
-                        // Fallback tile on network failure
-                        (e.target as HTMLImageElement).src = 'https://tile.openstreetmap.org/0/0/0.png';
+                        const img = e.currentTarget;
+                        if (!img.dataset.fallbackTried) {
+                          img.dataset.fallbackTried = '1';
+                          img.style.display = 'none';
+                        }
                       }}
                     />
                   </div>

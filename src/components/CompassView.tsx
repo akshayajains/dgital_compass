@@ -181,7 +181,9 @@ export const CompassView = () => {
   const lastCardinalSoundTimeRef = useRef<number>(0);
   const lastCardinalSnapTimeRef = useRef<number>(0);
   const lastCardinalSnapAngleRef = useRef<number | null>(null);
+  const wasOnCourseRef = useRef<boolean>(false);
   const userInteractedRef = useRef<boolean>(false);
+  const [quickVastuRoom, setQuickVastuRoom] = useState<'entrance' | 'pooja' | 'kitchen' | 'bedroom' | 'locker'>('entrance');
 
   // Screen Keep-Awake WakeLock Integration
   useEffect(() => {
@@ -1222,6 +1224,22 @@ export const CompassView = () => {
     return targetHeading !== null && Math.abs(courseDeviation) <= 3;
   }, [targetHeading, courseDeviation]);
 
+  // Audio-Haptic Confirmation Chime when locking onto Target Course / Saved Bearing (with hysteresis)
+  useEffect(() => {
+    if (targetHeading === null) {
+      wasOnCourseRef.current = false;
+      return;
+    }
+    const dev = Math.abs(courseDeviation);
+    if (dev <= 2.5 && !wasOnCourseRef.current) {
+      wasOnCourseRef.current = true;
+      playBellSound('bell');
+      triggerHapticFeedback(ImpactStyle.Medium);
+    } else if (dev > 4.5) {
+      wasOnCourseRef.current = false;
+    }
+  }, [targetHeading, courseDeviation]);
+
   const isFacingQibla = useMemo(() => {
     if (heading === null) return false;
     // Qibla bearing is a true geographic bearing, so compare against true heading regardless of display toggle
@@ -1489,7 +1507,7 @@ export const CompassView = () => {
             )}
             title={language === 'hi' ? 'सभी 13+ टूल्स एवं फीचर्स (टूलबॉक्स)' : 'All 13+ Tools & Features (Toolbox)'}
           >
-            <Sparkles className={cn("w-3 h-3 animate-pulse", palette.headerBtnIcon)} />
+            <Sparkles className={cn("w-3 h-3", palette.headerBtnIcon)} />
             <span className="text-[11px] font-black uppercase tracking-wider whitespace-nowrap">
               {language === 'hi' ? 'सभी टूल्स' : 'All Tools'}
             </span>
@@ -1512,28 +1530,43 @@ export const CompassView = () => {
               {language === 'hi' ? 'कंपास थीम' : 'COMPASS THEME'}
             </span>
 
-            {/* Quick Calibrate Badge — Always visible directly above dial on phone screen */}
-            <button
-              onClick={() => {
-                setShowCalibrationModal(true);
-                triggerHapticFeedback(ImpactStyle.Light);
-              }}
-              className={cn(
-                "flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl text-[11px] font-black uppercase tracking-wider border shadow-xs transition-all active:scale-95",
+            {/* Quick Calibrate Badge with 3-Bar Visual Sensor Accuracy Meter */}
+            {(() => {
+              const accLevel =
                 isMagneticInterference || (compassAccuracy != null && compassAccuracy > 25)
-                  ? "bg-rose-500 text-white border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse"
-                  : palette.isLight
-                  ? "bg-gradient-to-r from-amber-100 to-amber-200/90 text-amber-950 border-amber-400/80 hover:bg-amber-200"
-                  : "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
-              )}
-              title={language === 'hi' ? 'सेंसर कैलिब्रेशन (8-आकार गति)' : 'Sensor Calibration'}
-            >
-              <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>{language === 'hi' ? 'कैलिब्रेट' : 'CALIBRATE'}</span>
-              <span className="font-mono text-[10px] opacity-80">
-                {compassAccuracy != null ? `±${Math.round(compassAccuracy)}°` : '360°'}
-              </span>
-            </button>
+                  ? 1
+                  : compassAccuracy != null && compassAccuracy > 10
+                  ? 2
+                  : 3;
+              return (
+                <button
+                  onClick={() => {
+                    setShowCalibrationModal(true);
+                    triggerHapticFeedback(ImpactStyle.Light);
+                  }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl text-[11px] font-black uppercase tracking-wider border shadow-xs transition-all active:scale-95",
+                    accLevel === 1
+                      ? "bg-rose-500 text-white border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.6)]"
+                      : palette.isLight
+                      ? "bg-gradient-to-r from-amber-100 to-amber-200/90 text-amber-950 border-amber-400/80 hover:bg-amber-200"
+                      : "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
+                  )}
+                  title={language === 'hi' ? 'सेंसर कैलिब्रेशन (8-आकार गति)' : 'Sensor Calibration'}
+                >
+                  {/* 3-Bar Signal Strength / Accuracy Meter */}
+                  <span className="flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true">
+                    <span className={cn("w-[3px] h-1.5 rounded-xs", accLevel === 1 ? "bg-white" : accLevel === 2 ? "bg-amber-500" : "bg-emerald-500")} />
+                    <span className={cn("w-[3px] h-2 rounded-xs", accLevel >= 2 ? (accLevel === 2 ? "bg-amber-500" : "bg-emerald-500") : "bg-white/30")} />
+                    <span className={cn("w-[3px] h-3 rounded-xs", accLevel === 3 ? "bg-emerald-500" : (accLevel === 1 ? "bg-white/30" : "bg-stone-400/40"))} />
+                  </span>
+                  <span>{language === 'hi' ? 'कैलिब्रेट' : 'CALIBRATE'}</span>
+                  <span className="font-mono text-[10px] opacity-80">
+                    {compassAccuracy != null ? `±${Math.round(compassAccuracy)}°` : 'OK'}
+                  </span>
+                </button>
+              );
+            })()}
           </div>
 
           {/* Horizontal Theme Pill Chips */}
@@ -1704,8 +1737,143 @@ export const CompassView = () => {
           )}
           </div>
 
-          {/* Inline Calibration Bar — ALWAYS accessible on both Web and Native App */}
-          {isMagneticInterference || (compassAccuracy !== null && compassAccuracy > 25) ? (
+          {/* 4-Button Ergonomic Thumb Dock Directly Below Dial */}
+          <div className="w-full max-w-xl grid grid-cols-4 gap-1.5 my-1">
+            {/* 1. Lock / Freeze */}
+            <button
+              onClick={() => {
+                const next = !isHeadingLocked;
+                setIsHeadingLocked(next);
+                triggerHapticFeedback(ImpactStyle.Medium);
+                toast.info(
+                  next
+                    ? (language === 'hi' ? `❄ रीडिंग लॉक: ${roundedHeading ?? 0}° पर स्थिर` : `❄ Frozen at ${roundedHeading ?? 0}°`)
+                    : (language === 'hi' ? 'लाइव कंपास चालू' : 'Live Resumed')
+                );
+              }}
+              className={cn(
+                "py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all shadow-2xs",
+                isHeadingLocked
+                  ? "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
+                  : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+              )}
+            >
+              {isHeadingLocked ? <Lock className="w-3.5 h-3.5 shrink-0" /> : <Unlock className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />}
+              <span className="truncate">{isHeadingLocked ? (language === 'hi' ? 'लॉक' : 'Frozen') : (language === 'hi' ? 'होल्ड' : 'Freeze')}</span>
+            </button>
+
+            {/* 2. Target Course */}
+            <button
+              onClick={() => {
+                if (targetHeading !== null) {
+                  setTargetHeading(null);
+                  toast.info(language === 'hi' ? 'लक्ष्य हटाया गया' : 'Target Cleared');
+                } else {
+                  const tgt = Math.round(renderedHeading);
+                  setTargetHeading(tgt);
+                  toast.success(language === 'hi' ? `लक्ष्य ${tgt}° पर सेट` : `Target ${tgt}° Locked`);
+                }
+                triggerHapticFeedback(ImpactStyle.Medium);
+              }}
+              className={cn(
+                "py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all shadow-2xs",
+                targetHeading !== null
+                  ? "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
+                  : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+              )}
+            >
+              <Target className={cn("w-3.5 h-3.5 shrink-0", targetHeading === null && palette.headerBtnIcon)} />
+              <span className="truncate">{targetHeading !== null ? `${targetHeading}°` : (language === 'hi' ? 'लक्ष्य' : 'Target')}</span>
+            </button>
+
+            {/* 3. Saved Bearings */}
+            <button
+              onClick={() => {
+                setShowSavedBearingsModal(true);
+                triggerHapticFeedback(ImpactStyle.Light);
+              }}
+              className={cn(
+                "relative py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all shadow-2xs",
+                savedBearings.length > 0
+                  ? (palette.isLight ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-amber-500/20 border-amber-500/40 text-amber-300")
+                  : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+              )}
+            >
+              <Bookmark className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{language === 'hi' ? 'सहेजें' : 'Saved'}</span>
+              {savedBearings.length > 0 && (
+                <span className="px-1 rounded-full bg-amber-500 text-stone-950 text-[9px] font-black leading-tight">
+                  {savedBearings.length}
+                </span>
+              )}
+            </button>
+
+            {/* 4. WhatsApp Direct Share */}
+            <button
+              onClick={handleWhatsAppShareDirection}
+              className="py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm"
+            >
+              <Share2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{language === 'hi' ? 'शेयर' : 'Share'}</span>
+            </button>
+          </div>
+
+          {/* 1-Tap Vastu Room Quick-Check Strip (Live 16-Zone Verdict without switching tabs) */}
+          {vastuGridEnabled && (() => {
+            const zones16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+            const deg = roundedHeading ?? 0;
+            const zone16 = zones16[Math.floor((((deg % 360) + 360) % 360 + 11.25) / 22.5) % 16];
+            const rooms: { id: 'entrance' | 'pooja' | 'kitchen' | 'bedroom' | 'locker'; hi: string; en: string; good: string[]; bad: string[] }[] = [
+              { id: 'entrance', hi: 'मुख्य द्वार', en: 'Door', good: ['N', 'NNE', 'NE', 'ENE', 'E', 'W', 'WNW', 'NNW'], bad: ['S', 'SSW', 'SW', 'WSW', 'SE', 'SSE', 'ESE'] },
+              { id: 'pooja', hi: 'पूजा घर', en: 'Pooja', good: ['NE', 'NNE', 'ENE', 'E', 'N', 'W'], bad: ['S', 'SSW', 'SW', 'SE', 'SSE', 'WNW'] },
+              { id: 'kitchen', hi: 'रसोई', en: 'Kitchen', good: ['SE', 'SSE', 'NW'], bad: ['NE', 'NNE', 'SW', 'SSW', 'N'] },
+              { id: 'bedroom', hi: 'बेडरूम', en: 'Bedroom', good: ['SW', 'S', 'W', 'WSW'], bad: ['NE', 'SE', 'SSW', 'ESE', 'WNW'] },
+              { id: 'locker', hi: 'तिजोरी', en: 'Locker', good: ['N', 'NNE', 'SW', 'W'], bad: ['SSW', 'SE', 'ESE', 'WNW'] }
+            ];
+            const activeRoom = rooms.find(r => r.id === quickVastuRoom) || rooms[0];
+            const isGood = activeRoom.good.includes(zone16);
+            const isBad = activeRoom.bad.includes(zone16);
+
+            return (
+              <div className={cn(
+                "w-full max-w-xl rounded-2xl border px-2.5 py-2 my-1 flex flex-col gap-1.5 shadow-2xs",
+                palette.telemetryCardBg,
+                palette.telemetryCardBorder
+              )}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                    {rooms.map(r => (
+                      <button
+                        key={r.id}
+                        onClick={() => { setQuickVastuRoom(r.id); triggerHapticFeedback(ImpactStyle.Light); }}
+                        className={cn(
+                          "px-2 py-0.5 rounded-lg text-[10.5px] font-black uppercase tracking-wider whitespace-nowrap border transition-all",
+                          quickVastuRoom === r.id
+                            ? "bg-amber-500 text-stone-950 border-amber-400 shadow-2xs"
+                            : (palette.isLight ? "bg-white/70 border-stone-300 text-stone-700" : "bg-white/5 border-white/10 text-stone-300")
+                        )}
+                      >
+                        {language === 'hi' ? r.hi : r.en}
+                      </button>
+                    ))}
+                  </div>
+                  <span className={cn(
+                    "px-2 py-0.5 rounded-lg text-[10.5px] font-black uppercase border shrink-0",
+                    isGood
+                      ? "bg-emerald-500/20 text-emerald-500 border-emerald-500/40"
+                      : isBad
+                      ? "bg-rose-500/20 text-rose-400 border-rose-500/40"
+                      : "bg-amber-500/20 text-amber-500 border-amber-500/40"
+                  )}>
+                    {zone16} • {isGood ? (language === 'hi' ? '✓ शुभ' : '✓ Good') : isBad ? (language === 'hi' ? '⚠ दोष' : '⚠ Dosha') : (language === 'hi' ? 'सामान्य' : 'Neutral')}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Critical Calibration Warning — Shown ONLY when magnetic interference or low accuracy is detected (Quick Calibrate pill above dial handles normal calibration) */}
+          {(isMagneticInterference || (compassAccuracy !== null && compassAccuracy > 25)) && (
             <button
               onClick={() => {
                 triggerHapticFeedback();
@@ -1721,33 +1889,6 @@ export const CompassView = () => {
               </span>
               <span className="text-[11px] font-mono font-black text-rose-100">
                 {magneticFlux ? `${magneticFlux} μT` : (language === 'hi' ? 'कैलिब्रेट' : 'CALIBRATE')}
-              </span>
-            </button>
-          ) : (
-            <button
-              onClick={() => {
-                triggerHapticFeedback();
-                setShowCalibrationModal(true);
-              }}
-              className={cn(
-                "w-full max-w-xl flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-xs font-bold transition-all active:scale-[0.98] my-1 shadow-2xs",
-                palette.isLight
-                  ? "bg-[#FAF3E8] text-[#5C3818] border-[#C9A67E]/60 hover:bg-[#F2E5D3]"
-                  : "bg-white/5 text-stone-200 border-white/10 hover:bg-white/10"
-              )}
-              title={language === 'hi' ? 'सेंसर कैलिब्रेशन (8-आकार गति)' : 'Sensor Calibration (Figure-8 Motion)'}
-            >
-              <span className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span className="font-semibold">
-                  {language === 'hi' ? 'सेंसर सटीकता व 8-आकार कैलिब्रेशन' : 'Sensor Accuracy & Calibration'}
-                </span>
-              </span>
-              <span className="flex items-center gap-1.5 text-[11px] font-mono font-black text-amber-600 dark:text-amber-400">
-                <span>{compassAccuracy != null ? `±${Math.round(compassAccuracy)}°` : (heading === null ? (language === 'hi' ? 'सेंसर जांच' : 'NO SENSOR') : 'OPTIMAL')}</span>
-                <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 uppercase text-[10px]">
-                  {language === 'hi' ? 'कैलिब्रेट' : 'CALIBRATE'}
-                </span>
               </span>
             </button>
           )}
@@ -1849,143 +1990,10 @@ export const CompassView = () => {
                 >
                   <Navigation className={cn("w-4 h-4", !isQiblaMode && palette.headerBtnIcon)} />
                 </button>
-
-                {/* 5b. Calibration Shortcut Button */}
-                <button
-                  onClick={() => {
-                    setShowCalibrationModal(true);
-                    triggerHapticFeedback(ImpactStyle.Light);
-                  }}
-                  className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border",
-                    compassAccuracy != null && compassAccuracy > 25
-                      ? "bg-rose-500 text-white border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'सेंसर कैलिब्रेट करें (8-आकार गति)' : 'Calibrate Compass Sensor'}
-                >
-                  <Sparkles className={cn("w-4 h-4", (compassAccuracy == null || compassAccuracy <= 25) && palette.headerBtnIcon)} />
-                </button>
               </div>
 
-              {/* Secondary Tools: Lock, CDI Target, Share */}
+              {/* Simple vs Pro Mode Toggle */}
               <div className="flex items-center gap-1.5">
-                {/* 6. Lock/Unlock Heading (Freeze) */}
-                <button
-                  onClick={() => {
-                    const next = !isHeadingLocked;
-                    setIsHeadingLocked(next);
-                    triggerHapticFeedback(ImpactStyle.Medium);
-                    toast.info(
-                      next 
-                        ? (language === 'hi' ? `❄ रीडिंग लॉक: ${roundedHeading ?? 0}° पर स्थिर` : `❄ Reading Frozen at ${roundedHeading ?? 0}°`)
-                        : (language === 'hi' ? 'लाइव कंपास पुनः चालू' : 'Live Compass Resumed')
-                    );
-                  }}
-                  className={cn(
-                    "w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200",
-                    isHeadingLocked 
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_14px_#f59e0b]" 
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'रीडिंग होल्ड / लॉक करें' : 'Hold / Lock Heading'}
-                >
-                  {isHeadingLocked ? <Lock className="w-4 h-4 stroke-[2.5]" /> : <Unlock className={cn("w-4 h-4", palette.headerBtnIcon)} />}
-                </button>
-
-                {/* 7. Set Target Course (CDI) */}
-                <button
-                  onClick={() => {
-                    if (targetHeading !== null) {
-                      setTargetHeading(null);
-                      toast.info(language === 'hi' ? 'लक्ष्य हटाया गया' : 'Target Cleared');
-                    } else {
-                      const tgt = Math.round(renderedHeading);
-                      setTargetHeading(tgt);
-                      toast.success(language === 'hi' ? `लक्ष्य ${tgt}° पर सेट (कोर्स ट्रैकिंग)` : `Target Course set at ${tgt}°`);
-                    }
-                    triggerHapticFeedback(ImpactStyle.Medium);
-                  }}
-                  className={cn(
-                    "w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200",
-                    targetHeading !== null
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_14px_#f59e0b]"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'लक्ष्य कोर्स सेट करें' : 'Set Target Course'}
-                >
-                  <Target className={cn("w-4 h-4", targetHeading === null && palette.headerBtnIcon)} />
-                </button>
-
-                {/* 7b. Saved Bearings & Landmarks */}
-                <button
-                  onClick={() => {
-                    setShowSavedBearingsModal(true);
-                    triggerHapticFeedback(ImpactStyle.Light);
-                  }}
-                  className={cn(
-                    "relative w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200",
-                    savedBearings.length > 0
-                      ? "bg-amber-500/20 border-amber-500/50 text-amber-500"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'सहेजी गई दिशाएं (Waypoints)' : 'Saved Bearings & Landmarks'}
-                >
-                  <Bookmark className={cn("w-4 h-4", savedBearings.length === 0 && palette.headerBtnIcon)} />
-                  {savedBearings.length > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-stone-950 text-[9px] font-black flex items-center justify-center shadow">
-                      {savedBearings.length}
-                    </span>
-                  )}
-                </button>
-
-                {/* 8. Share Vastu Audit Report */}
-                <button
-                  onClick={async () => {
-                    triggerHapticFeedback(ImpactStyle.Light);
-                    const deg = roundedHeading ?? 0;
-                    const text = `🧭 DIGITAL COMPASS & VASTU AUDIT\n` +
-                      `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-                      `📍 Live Heading: ${deg}° (${vastuInfo.code} - ${vastuInfo.name})\n` +
-                      `🏛️ 32 Devta Pada: ${language === 'hi' ? currentPada.nameHi : currentPada.nameEn} (${currentPada.code})\n` +
-                      `✨ Status: ${currentPada.isAuspicious ? (language === 'hi' ? '★ शुभ द्वार (Auspicious)' : '★ Auspicious') : (language === 'hi' ? 'विचारणीय (Non-Auspicious)' : 'Non-Auspicious')}\n` +
-                      `🌊 Element: ${language === 'hi' ? currentPada.elementNameHi : currentPada.element}\n` +
-                      `📜 Result: ${language === 'hi' ? currentPada.resultHi : currentPada.resultEn}\n` +
-                      `🏠 Ideal Usage: ${language === 'hi' ? currentPada.usageHi : currentPada.usageEn}\n` +
-                      (location ? `🌐 GPS: ${location.latitude.toFixed(4)}°, ${location.longitude.toFixed(4)}°\n` : '') +
-                      `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-                      `Generated with Digital Compass & Vastu Suite`;
-
-                    try {
-                      if (typeof navigator !== 'undefined' && (navigator as any).share) {
-                        await (navigator as any).share({
-                          title: 'Digital Compass Vastu Audit',
-                          text
-                        });
-                      } else {
-                        await navigator.clipboard.writeText(text);
-                        toast.success(language === 'hi' ? 'वास्तु रिपोर्ट कॉपी हो गई!' : 'Vastu Audit Report copied to clipboard!');
-                      }
-                    } catch {
-                      try {
-                        await navigator.clipboard.writeText(text);
-                        toast.success(language === 'hi' ? 'वास्तु रिपोर्ट कॉपी हो गई!' : 'Vastu Audit Report copied to clipboard!');
-                      } catch {}
-                    }
-                  }}
-                  className={cn(
-                    "w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200",
-                    palette.actionBtnBg,
-                    palette.actionBtnBorder,
-                    palette.actionBtnText,
-                    palette.actionBtnHover
-                  )}
-                  title={language === 'hi' ? 'वास्तु रिपोर्ट साझा करें' : 'Share Vastu Report'}
-                >
-                  <Share2 className={cn("w-4 h-4", palette.headerBtnIcon)} />
-                </button>
-
-                {/* 9. Simple vs Pro Toggle */}
                 <button
                   onClick={() => {
                     const next = !isSimpleMode;
@@ -1995,7 +2003,7 @@ export const CompassView = () => {
                     toast.info(next ? (language === 'hi' ? '🌿 सरल दृश्य सक्रिय' : 'Simple View Active') : (language === 'hi' ? '🔬 विशेषज्ञ (Pro) दृश्य सक्रिय' : 'Expert Pro View Active'));
                   }}
                   className={cn(
-                    "h-9 px-2.5 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 text-[11px] font-black uppercase tracking-wider",
+                    "h-9 px-3 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 text-[11px] font-black uppercase tracking-wider",
                     isSimpleMode
                       ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
                       : "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
@@ -2004,16 +2012,6 @@ export const CompassView = () => {
                 >
                   <span>{isSimpleMode ? (language === 'hi' ? 'सरल' : 'Simple') : (language === 'hi' ? 'प्रो' : 'Pro')}</span>
                 </button>
-
-                {/* 10. WhatsApp Direct Share */}
-                <button
-                  onClick={handleWhatsAppShareDirection}
-                  className="w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm"
-                  title={language === 'hi' ? 'व्हाट्सएप पर दिशा व पद शेयर करें' : 'Share Direction on WhatsApp'}
-                >
-                  <Share2 className="w-4 h-4 text-white" />
-                </button>
-
               </div>
             </div>
 
@@ -2348,7 +2346,7 @@ export const CompassView = () => {
                   )}>
                     <span className={cn(
                       "w-1.5 h-1.5 rounded-full shrink-0",
-                      isLocationLive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                      isLocationLive ? "bg-emerald-400" : "bg-amber-400"
                     )} />
                     <span>{isLocationLive ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'ऑफ़लाइन' : 'OFFLINE')}</span>
                   </span>
@@ -2439,7 +2437,7 @@ export const CompassView = () => {
                         : (palette.isLight ? "bg-emerald-100 border-emerald-300 text-emerald-950 hover:bg-emerald-200" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20")
                     )}
                   >
-                    <Gauge className={cn("w-3.5 h-3.5", liveTracking && "animate-pulse")} />
+                    <Gauge className="w-3.5 h-3.5" />
                     <span className="font-mono">
                       {liveTracking
                         ? (location?.speed != null ? Math.round(location.speed * (speedUnit === 'mph' ? 2.23694 : 3.6)) : 0)
@@ -3455,7 +3453,7 @@ export const CompassView = () => {
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.19.1 (Build 65)</span>
+                  <span className="font-mono">v5.20.0 (Build 66)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>

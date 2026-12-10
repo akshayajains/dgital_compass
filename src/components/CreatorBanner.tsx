@@ -26,7 +26,7 @@ interface Slide {
   borderStyle: string;
 }
 
-export const CreatorBanner: React.FC<Props> = ({ className }) => {
+const CreatorBannerBase: React.FC<Props> = ({ className }) => {
   const { language } = useLanguage();
   const { theme } = useTheme();
   const [index, setIndex] = useState(0);
@@ -235,3 +235,5 @@ export const CreatorBanner: React.FC<Props> = ({ className }) => {
     </div>
   );
 };
+
+export const CreatorBanner = React.memo(CreatorBannerBase);
