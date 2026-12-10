@@ -1737,87 +1737,6 @@ export const CompassView = () => {
           )}
           </div>
 
-          {/* 4-Button Ergonomic Thumb Dock Directly Below Dial */}
-          <div className="w-full max-w-xl grid grid-cols-4 gap-1.5 my-1">
-            {/* 1. Lock / Freeze */}
-            <button
-              onClick={() => {
-                const next = !isHeadingLocked;
-                setIsHeadingLocked(next);
-                triggerHapticFeedback(ImpactStyle.Medium);
-                toast.info(
-                  next
-                    ? (language === 'hi' ? `❄ रीडिंग लॉक: ${roundedHeading ?? 0}° पर स्थिर` : `❄ Frozen at ${roundedHeading ?? 0}°`)
-                    : (language === 'hi' ? 'लाइव कंपास चालू' : 'Live Resumed')
-                );
-              }}
-              className={cn(
-                "py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all shadow-2xs",
-                isHeadingLocked
-                  ? "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
-                  : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-              )}
-            >
-              {isHeadingLocked ? <Lock className="w-3.5 h-3.5 shrink-0" /> : <Unlock className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />}
-              <span className="truncate">{isHeadingLocked ? (language === 'hi' ? 'लॉक' : 'Frozen') : (language === 'hi' ? 'होल्ड' : 'Freeze')}</span>
-            </button>
-
-            {/* 2. Target Course */}
-            <button
-              onClick={() => {
-                if (targetHeading !== null) {
-                  setTargetHeading(null);
-                  toast.info(language === 'hi' ? 'लक्ष्य हटाया गया' : 'Target Cleared');
-                } else {
-                  const tgt = Math.round(renderedHeading);
-                  setTargetHeading(tgt);
-                  toast.success(language === 'hi' ? `लक्ष्य ${tgt}° पर सेट` : `Target ${tgt}° Locked`);
-                }
-                triggerHapticFeedback(ImpactStyle.Medium);
-              }}
-              className={cn(
-                "py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all shadow-2xs",
-                targetHeading !== null
-                  ? "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
-                  : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-              )}
-            >
-              <Target className={cn("w-3.5 h-3.5 shrink-0", targetHeading === null && palette.headerBtnIcon)} />
-              <span className="truncate">{targetHeading !== null ? `${targetHeading}°` : (language === 'hi' ? 'लक्ष्य' : 'Target')}</span>
-            </button>
-
-            {/* 3. Saved Bearings */}
-            <button
-              onClick={() => {
-                setShowSavedBearingsModal(true);
-                triggerHapticFeedback(ImpactStyle.Light);
-              }}
-              className={cn(
-                "relative py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all shadow-2xs",
-                savedBearings.length > 0
-                  ? (palette.isLight ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-amber-500/20 border-amber-500/40 text-amber-300")
-                  : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-              )}
-            >
-              <Bookmark className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{language === 'hi' ? 'सहेजें' : 'Saved'}</span>
-              {savedBearings.length > 0 && (
-                <span className="px-1 rounded-full bg-amber-500 text-stone-950 text-[9px] font-black leading-tight">
-                  {savedBearings.length}
-                </span>
-              )}
-            </button>
-
-            {/* 4. WhatsApp Direct Share */}
-            <button
-              onClick={handleWhatsAppShareDirection}
-              className="py-1.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm"
-            >
-              <Share2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{language === 'hi' ? 'शेयर' : 'Share'}</span>
-            </button>
-          </div>
-
           {/* 1-Tap Vastu Room Quick-Check Strip (Live 16-Zone Verdict without switching tabs) */}
           {vastuGridEnabled && (() => {
             const zones16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -1901,22 +1820,22 @@ export const CompassView = () => {
             palette.appText
           )}>
             
-            {/* Top Quick Actions Row: 8 Signature Tools */}
-            <div className="w-full flex items-center justify-between">
-              {/* Primary Tools: Torch, Awake, Copy, Sound, Qibla */}
-              <div className="flex items-center gap-1.5">
+            {/* Top Quick Actions Row: Unified Single-Row Shortcuts */}
+            <div className="w-full flex items-center justify-between gap-1.5">
+              {/* Primary Tools: Torch, Awake, Sound, Qibla, Hold, Target, Saved, Share */}
+              <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none py-0.5">
                 {/* 1. Flashlight Torch */}
                 <button
                   onClick={toggleFlashlight}
                   className={cn(
-                    "w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200",
+                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
                     isFlashlightOn 
-                      ? "bg-emerald-500 text-white border-emerald-400 shadow-[0_0_14px_#10b981]" 
+                      ? "bg-emerald-500 text-white border-emerald-400 shadow-[0_0_12px_#10b981]" 
                       : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
                   )}
                   title={t.torch}
                 >
-                  <FlashlightIcon className={cn("w-4 h-4", !isFlashlightOn && palette.headerBtnIcon)} />
+                  <FlashlightIcon className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !isFlashlightOn && palette.headerBtnIcon)} />
                 </button>
 
                 {/* 2. Always On / Keep Screen Awake */}
@@ -1933,17 +1852,17 @@ export const CompassView = () => {
                     }
                   }}
                   className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border",
+                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border shrink-0",
                     keepAwake
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_14px_rgba(245,158,11,0.6)]"
+                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.55)]"
                       : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
                   )}
                   title={language === 'hi' ? 'स्क्रीन हमेशा चालू रखें' : 'Always On (Keep Screen Awake)'}
                 >
-                  <SunMedium className={cn("w-4 h-4", !keepAwake && palette.headerBtnIcon)} />
+                  <SunMedium className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !keepAwake && palette.headerBtnIcon)} />
                 </button>
 
-                {/* 4. Sound Effects On/Off Quick-Toggle */}
+                {/* 3. Sound Effects On/Off Quick-Toggle */}
                 <button
                   onClick={() => {
                     const next = !soundEnabled;
@@ -1959,21 +1878,21 @@ export const CompassView = () => {
                     }
                   }}
                   className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border",
+                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border shrink-0",
                     soundEnabled
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_14px_rgba(245,158,11,0.6)]"
+                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.55)]"
                       : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
                   )}
                   title={soundEnabled ? (language === 'hi' ? 'ध्वनि बंद करें' : 'Mute Sound') : (language === 'hi' ? 'ध्वनि चालू करें' : 'Enable Sound')}
                 >
                   {soundEnabled ? (
-                    <Volume2 className="w-4 h-4 text-stone-950 stroke-[2.5]" />
+                    <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-950 stroke-[2.5]" />
                   ) : (
-                    <VolumeX className={cn("w-4 h-4", palette.headerBtnIcon)} />
+                    <VolumeX className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", palette.headerBtnIcon)} />
                   )}
                 </button>
 
-                {/* 5. Qibla Toggle */}
+                {/* 4. Qibla Toggle */}
                 <button
                   onClick={() => {
                     setIsQiblaMode(!isQiblaMode);
@@ -1981,19 +1900,97 @@ export const CompassView = () => {
                     toast.info(isQiblaMode ? (language === 'hi' ? 'किबला मोड बंद' : 'Qibla Off') : (language === 'hi' ? `किबला ${qiblaBearing}° पर सक्रिय` : `Qibla at ${qiblaBearing}°`));
                   }}
                   className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border",
+                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border shrink-0",
                     isQiblaMode
-                      ? "bg-emerald-500 text-white border-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.6)]"
+                      ? "bg-emerald-500 text-white border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.55)]"
                       : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
                   )}
                   title={language === 'hi' ? 'किबला दिशा' : 'Qibla Direction'}
                 >
-                  <Navigation className={cn("w-4 h-4", !isQiblaMode && palette.headerBtnIcon)} />
+                  <Navigation className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !isQiblaMode && palette.headerBtnIcon)} />
+                </button>
+
+                {/* 5. Lock / Freeze Heading */}
+                <button
+                  onClick={() => {
+                    const next = !isHeadingLocked;
+                    setIsHeadingLocked(next);
+                    triggerHapticFeedback(ImpactStyle.Medium);
+                    toast.info(
+                      next
+                        ? (language === 'hi' ? `❄ रीडिंग लॉक: ${roundedHeading ?? 0}° पर स्थिर` : `❄ Frozen at ${roundedHeading ?? 0}°`)
+                        : (language === 'hi' ? 'लाइव कंपास चालू' : 'Live Resumed')
+                    );
+                  }}
+                  className={cn(
+                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
+                    isHeadingLocked
+                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_#f59e0b]"
+                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                  )}
+                  title={language === 'hi' ? 'रीडिंग होल्ड / लॉक करें' : 'Hold / Freeze Heading'}
+                >
+                  {isHeadingLocked ? <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" /> : <Unlock className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", palette.headerBtnIcon)} />}
+                </button>
+
+                {/* 6. Target Course */}
+                <button
+                  onClick={() => {
+                    if (targetHeading !== null) {
+                      setTargetHeading(null);
+                      toast.info(language === 'hi' ? 'लक्ष्य हटाया गया' : 'Target Cleared');
+                    } else {
+                      const tgt = Math.round(renderedHeading);
+                      setTargetHeading(tgt);
+                      toast.success(language === 'hi' ? `लक्ष्य ${tgt}° पर सेट` : `Target ${tgt}° Locked`);
+                    }
+                    triggerHapticFeedback(ImpactStyle.Medium);
+                  }}
+                  className={cn(
+                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
+                    targetHeading !== null
+                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_#f59e0b]"
+                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                  )}
+                  title={language === 'hi' ? 'लक्ष्य (Target Course)' : 'Set Target Course'}
+                >
+                  <Target className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", targetHeading === null && palette.headerBtnIcon)} />
+                </button>
+
+                {/* 7. Saved Bearings */}
+                <button
+                  onClick={() => {
+                    setShowSavedBearingsModal(true);
+                    triggerHapticFeedback(ImpactStyle.Light);
+                  }}
+                  className={cn(
+                    "relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
+                    savedBearings.length > 0
+                      ? (palette.isLight ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-amber-500/20 border-amber-500/40 text-amber-300")
+                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                  )}
+                  title={language === 'hi' ? 'सहेजें (Saved Bearings)' : 'Saved Bearings & Landmarks'}
+                >
+                  <Bookmark className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", savedBearings.length === 0 && palette.headerBtnIcon)} />
+                  {savedBearings.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-stone-950 text-[8.5px] font-black flex items-center justify-center shadow">
+                      {savedBearings.length}
+                    </span>
+                  )}
+                </button>
+
+                {/* 8. WhatsApp / Direct Share */}
+                <button
+                  onClick={handleWhatsAppShareDirection}
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm shrink-0"
+                  title={language === 'hi' ? 'दिशा व वास्तु शेयर करें' : 'Share Direction & Vastu'}
+                >
+                  <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
                 </button>
               </div>
 
               {/* Simple vs Pro Mode Toggle */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center shrink-0">
                 <button
                   onClick={() => {
                     const next = !isSimpleMode;
@@ -2003,7 +2000,7 @@ export const CompassView = () => {
                     toast.info(next ? (language === 'hi' ? '🌿 सरल दृश्य सक्रिय' : 'Simple View Active') : (language === 'hi' ? '🔬 विशेषज्ञ (Pro) दृश्य सक्रिय' : 'Expert Pro View Active'));
                   }}
                   className={cn(
-                    "h-9 px-3 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 text-[11px] font-black uppercase tracking-wider",
+                    "h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 text-[11px] font-black uppercase tracking-wider",
                     isSimpleMode
                       ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
                       : "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
