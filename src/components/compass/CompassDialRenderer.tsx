@@ -384,8 +384,9 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           getBezelClass()
         )}
         style={{
-          transform: `rotate(${displayHeading !== null ? -displayHeading : 0}deg)`,
-          willChange: 'transform'
+          transform: `translate3d(0, 0, 0) rotate(${displayHeading !== null ? -displayHeading : 0}deg)`,
+          willChange: 'transform',
+          backfaceVisibility: 'hidden'
         }}
       >
         <div className={cn(
@@ -404,10 +405,10 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
               {/* Faceted 3D Compass Star */}
               <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 200 200">
                 {/* 4 Cardinal Cyan Accents */}
-                <line x1="100" y1="12" x2="100" y2="24" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_#00f0ff]" />
-                <line x1="188" y1="100" x2="176" y2="100" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_#00f0ff]" />
-                <line x1="100" y1="188" x2="100" y2="176" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_#00f0ff]" />
-                <line x1="12" y1="100" x2="24" y2="100" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_#00f0ff]" />
+                <line x1="100" y1="12" x2="100" y2="24" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="188" y1="100" x2="176" y2="100" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="100" y1="188" x2="100" y2="176" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="12" y1="100" x2="24" y2="100" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round" />
 
                 {/* 4 Diagonal Cyan Accents */}
                 <line x1="162" y1="38" x2="154" y2="46" stroke="#00F0FF" strokeWidth="1.8" strokeLinecap="round" />
@@ -1140,7 +1141,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           {/* Sun Badge (Real-time Solar Position) — hidden for minimal_onyx */}
           {sunPos !== null && (styleId as string) !== 'minimal_onyx' && !isMinimalOnyx && (
             <div className="absolute inset-0 flex justify-center pointer-events-none" style={{ transform: `rotate(${sunPos}deg)` }}>
-              <div className="flex flex-col items-center mt-10 animate-pulse">
+              <div className="flex flex-col items-center mt-10">
                 <div className="flex items-center gap-1 bg-amber-500/90 text-stone-950 px-1.5 py-0.5 rounded-full shadow-[0_0_12px_rgba(245,158,11,0.9)] border border-amber-300">
                   <Sun className="w-3 h-3 fill-amber-300 text-stone-950" />
                   <span className="text-[12px] font-black tracking-wider leading-none">{isHi ? 'सूर्य' : 'Sun'}</span>

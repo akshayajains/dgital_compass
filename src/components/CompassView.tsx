@@ -1407,10 +1407,10 @@ export const CompassView = () => {
         paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)'
       }}
     >
-      {/* Dynamic ambient color glows tailored to the active dial palette */}
-      <div className={cn("absolute -top-16 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full blur-3xl pointer-events-none transition-all duration-700", palette.ambientBlobs.top)} />
-      <div className={cn("absolute top-[32rem] -left-24 h-64 w-64 rounded-full blur-3xl pointer-events-none transition-all duration-700", palette.ambientBlobs.left)} />
-      <div className={cn("absolute top-[48rem] -right-24 h-64 w-64 rounded-full blur-3xl pointer-events-none transition-all duration-700", palette.ambientBlobs.right)} />
+      {/* Dynamic ambient color glows tailored to the active dial palette (lightweight GPU blur) */}
+      <div className={cn("absolute -top-16 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full blur-xl opacity-45 pointer-events-none", palette.ambientBlobs.top)} />
+      <div className={cn("absolute top-[32rem] -left-24 h-52 w-52 rounded-full blur-xl opacity-40 pointer-events-none", palette.ambientBlobs.left)} />
+      <div className={cn("absolute top-[48rem] -right-24 h-52 w-52 rounded-full blur-xl opacity-40 pointer-events-none", palette.ambientBlobs.right)} />
 
       {/* Top Header — Cohesive with active dialer palette */}
       <header className={cn(
@@ -2882,7 +2882,7 @@ export const CompassView = () => {
       <nav
         aria-label="App Navigation"
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-50 border-t backdrop-blur-2xl transition-all duration-300 shadow-[0_-4px_24px_rgba(0,0,0,0.18)] select-none",
+          "fixed bottom-0 left-0 right-0 z-50 border-t backdrop-blur-sm transition-colors duration-200 shadow-[0_-4px_20px_rgba(0,0,0,0.18)] select-none",
           palette.tabBarBg,
           palette.tabBarBorder
         )}
@@ -3455,7 +3455,7 @@ export const CompassView = () => {
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.19.0 (Build 64)</span>
+                  <span className="font-mono">v5.19.1 (Build 65)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>

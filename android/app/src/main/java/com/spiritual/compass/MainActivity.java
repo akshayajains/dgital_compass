@@ -6,9 +6,12 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.view.Display;
 import android.view.Surface;
 import android.view.WindowManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebView;
 
 import com.getcapacitor.BridgeActivity;
@@ -16,6 +19,7 @@ import com.getcapacitor.BridgeActivity;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * MainActivity with Hardware-Fused Native Compass & Spirit Level Bridge.
@@ -53,12 +57,21 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     private int lastDispatchedAccuracy = -1;
 
     private long lastWebDispatchMs = 0L;
-    private static final long DISPATCH_INTERVAL_MS = 28L; // ~35 FPS smooth native stream
+    private static final long DISPATCH_INTERVAL_MS = 32L; // ~30 FPS smooth native stream (prevents GPU/WebView overload)
     private static final float ALPHA_FILTER = 0.18f;
+
+    private HandlerThread sensorThread;
+    private Handler sensorHandler;
+    private volatile boolean isResumed = false;
+    private final AtomicBoolean pendingWebDispatch = new AtomicBoolean(false);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        sensorThread = new HandlerThread("CompassSensorThread");
+        sensorThread.start();
+        sensorHandler = new Handler(sensorThread.getLooper());
+
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) {
             rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
@@ -73,34 +86,58 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     @Override
     public void onResume() {
         super.onResume();
+        isResumed = true;
+        pendingWebDispatch.set(false);
         if (sensorManager != null) {
             hasRotationVectorFix = false;
             if (rotationSensor != null) {
-                sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME);
+                sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME, sensorHandler);
             }
             if (accelSensor != null) {
-                sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME);
+                sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME, sensorHandler);
             }
             if (magSensor != null) {
-                sensorManager.registerListener(this, magSensor, SensorManager.SENSOR_DELAY_GAME);
+                sensorManager.registerListener(this, magSensor, SensorManager.SENSOR_DELAY_GAME, sensorHandler);
             }
         }
     }
 
     @Override
     public void onPause() {
+        isResumed = false;
+        pendingWebDispatch.set(false);
         super.onPause();
         if (sensorManager != null) {
             try {
                 sensorManager.unregisterListener(this);
             } catch (Exception ignored) {}
         }
-        // Keep the Home Screen Widget synced with the latest calibrated heading & flatness
-        if (latestHeading >= 0f) {
+        // Keep the Home Screen Widget synced off the main UI thread so onPause never blocks
+        if (latestHeading >= 0f && sensorHandler != null) {
+            final float h = latestHeading;
+            final float p = latestPitch;
+            final float r = latestRoll;
+            sensorHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        String timeStr = new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date());
+                        CompassWidgetProvider.updateAllWidgets(MainActivity.this, h, p, r, "Updated " + timeStr, false);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (sensorThread != null) {
             try {
-                String timeStr = new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date());
-                CompassWidgetProvider.updateAllWidgets(this, latestHeading, latestPitch, latestRoll, "Updated " + timeStr, false);
+                sensorThread.quitSafely();
             } catch (Exception ignored) {}
+            sensorThread = null;
+            sensorHandler = null;
         }
     }
 
@@ -257,9 +294,16 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     }
 
     private void dispatchToWebView(final float heading, final float pitch, final float roll, final float magFlux, final int accuracy) {
+        if (!isResumed || isFinishing() || isDestroyed()) return;
         if (bridge == null) return;
         final WebView webView = bridge.getWebView();
         if (webView == null) return;
+
+        // Backpressure guard: if the previous evaluateJavascript hasn't completed yet, drop this frame
+        // so WebView RenderThread / GPU never builds up a main-thread ANR backlog.
+        if (!pendingWebDispatch.compareAndSet(false, true)) {
+            return;
+        }
 
         final String js = String.format(
                 Locale.US,
@@ -269,9 +313,20 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
         webView.post(new Runnable() {
             @Override
             public void run() {
+                if (!isResumed || isFinishing() || isDestroyed()) {
+                    pendingWebDispatch.set(false);
+                    return;
+                }
                 try {
-                    webView.evaluateJavascript(js, null);
-                } catch (Exception ignored) {}
+                    webView.evaluateJavascript(js, new ValueCallback<String>() {
+                        @Override
+                        public void onReceiveValue(String value) {
+                            pendingWebDispatch.set(false);
+                        }
+                    });
+                } catch (Exception ignored) {
+                    pendingWebDispatch.set(false);
+                }
             }
         });
     }

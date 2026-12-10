@@ -1,7 +1,7 @@
 # 📱 Google Play Store Listing & ASO Complete Kit
 ### Digital Compass & Vedic Vastu Suite (डिजिटल कंपास एवं वैदिक वास्तु)
 **Package ID:** `com.spiritual.compass`  
-**Latest Version:** `v5.17.1 (Build 62)`
+**Latest Version:** `v5.19.0 (Build 64)`
 
 ---
 
@@ -63,36 +63,33 @@ Whether you are checking house directions, buying or renting a new property, ali
 ━━━━━━━━━━━━━━━━━━━━
 
 🧭 1. ULTRA-ACCURATE 360° DIGITAL COMPASS
-• True North & Magnetic North: Instant toggling with World Magnetic Model (WMM) declination auto-calculation.
-• Avionics Course Deviation Indicator (CDI): Target bearing tracking with Course-Over-Ground (COG).
-• Heading Lock (Freeze): Freeze live degree readings with 1-tap for easy note-taking and measurements.
-• High-Precision Altimeter & Barometer: Exact altitude above sea level (Feet/Meters) and atmospheric pressure.
-• GPS Coordinates Display: Full DMS (Degree, Minute, Second) and decimal latitude/longitude with 1-tap copy.
-• Speedometer & Live Odometer: Real-time velocity tracker in km/h and mph.
+• True North & Magnetic North: Instant toggling with World Magnetic Model (WMM) auto-declination + custom manual declination override (-30° to +30°).
+• Solar Compass Verification (Sun Check): Cross-check compass accuracy against the real Sun azimuth to detect magnetic interference.
+• Saved Bearings & Landmarks: Save unlimited plot gates, main doors, or hiking waypoints and lock any bearing as your Course Deviation (CDI) target.
+• Heading Lock (Freeze) & Qibla Finder: Freeze live readings with 1-tap, plus dedicated Qibla direction beacon.
+• Altimeter, Barometer, Speedometer & DMS GPS: Live altitude, atmospheric pressure, speed (km/h & mph), and full DMS coordinates with 1-tap copy.
 
-🏠 2. VEDIC VASTU SHASTRA & 32 DEVTA PADA SUITE
-• 16 Vastu Zones & Elements: North (Kuber/Wealth), East (Sun/Clarity), South (Yama/Fame), West (Varun/Gains), NE Ishan (Divine/Water), SE Agni (Fire/Energy), SW Nairutya (Earth/Stability), NW Vayu (Air/Support).
-• 32 Devta Pada Matrix: Check auspicious entrance doors (N4 Kuber, N5 Som, E3 Jayant, E4 Indra) to invite prosperity and avoid negative zones.
-• 1-Tap Home Vastu Kundali & Certificate: Audit all rooms (Pooja, Kitchen, Bedroom, Entrance, Living) and generate a royal exportable audit report.
-• AR Camera Vastu Scanner: Overlay 3D direction labels directly through your phone camera to inspect doors and walls in real-time.
-• Personal Lucky Direction Finder (मेरी शुभ दिशा): Find your most auspicious direction based on your Vedic Rashi (Zodiac).
+🏠 2. VEDIC VASTU SHASTRA, AR & 32 DEVTA PADAS
+• 16 Vastu Zones & Elements: North (Kuber/Wealth), East (Sun/Clarity), South (Yama/Fame), West (Varun/Gains), NE Ishan (Divine), SE Agni (Fire), SW Nairutya (Earth), NW Vayu (Air).
+• 32 Devta Pada Matrix: Check auspicious entrance doors (N4 Kuber, N5 Som, E3 Jayant, E4 Indra) and avoid negative zones.
+• 1-Tap Home Vastu Kundali & Certificate: Audit every room and export a royal shareable Vastu Scorecard Certificate.
+• AR Camera Vastu Scanner & Floor Plan Overlay: Live PiP mini-compass & tilt level guard while scanning walls/doors or aligning 9x9 Vastu grids over your house blueprint.
+• Personal Lucky Direction Finder (मेरी शुभ दिशा), Feng Shui & Lo-Shu Numerology: Complete spiritual direction & energy suite.
 
-📐 3. PRECISION DUAL-AXIS SPIRIT & BUBBLE LEVEL
-• Pitch & Roll Tilt Sensors: Simultaneous 2D circular bullseye bubble level and dual-axis inclinometer.
-• Audio-Haptic Precision Snap: Distinct tactile clicks and gentle bell chime when surface is dead flat (0.0° level).
-• Tare & Surface Calibration: Zero out resting table slopes with 1-tap auto-tare.
-• Perfect for home decor, construction, carpentry, photography tripods, and RV leveling.
+📐 3. 3-IN-1 PRECISION SPIRIT & BUBBLE LEVEL
+• 2D Bullseye, Dual Tubular Vials & Edge/Vertical Plumb Mode: Measure flat tables, slopes (0°–90°), wall frames, and door jambs with 0.1° precision.
+• 180° Flip Hardware Calibration & Zero Tare: Cancel out factory sensor bias permanently or zero any reference surface.
+• Multi-Unit Readouts & Audio-Haptic Snap: Switch between Degrees (°), Slope %, mm/m, and in/ft with distinct tactile clicks and chime at dead level.
 
 🪔 4. DAILY CHOGHADIYA, PANCHANG & RAHU KAAL
 • Real-time Choghadiya: Live indicator for Amrit, Shubh, Labh, Char, Rog, Kaal, and Udveg slots.
-• Rahu Kaal Warning & Cautionary Hours: Know exactly when to avoid starting important work.
-• Abhijit & Vijay Muhurta: Instant timings for daily auspicious beginnings.
-• 1-Tap WhatsApp Status Share: Share today's auspicious muhurat with family and business groups.
+• Rahu Kaal Warning & Abhijit Muhurta: Know auspicious and cautionary hours at a glance.
+• 1-Tap WhatsApp Status Share: Share today's Choghadiya and Muhurat with family and business groups.
 
-🎨 5. 10+ LUXURY ROYAL DIAL THEMES & WIDGET
+🎨 5. 10+ LUXURY ROYAL THEMES, SATELLITE & WIDGET
 • Exquisite Royal Dials: Shahi Gold, Sandalwood, Vedic Mandala, Cosmic Galaxy, Aviation Tactical, iOS Minimalist.
-• 24x7 Home Screen Widget: Add live compass heading and today's muhurat directly to your Android home screen.
-• Auto Day & Night Dark Mode: Soft on the eyes with high-contrast ambient readability.
+• Satellite Map & Telescope Sighting Compass: Terrain orientation with live tilt/level telemetry.
+• 24x7 Home Screen Widget: View live compass heading and flatness right from your Android home screen.
 
 🔒 100% OFFLINE & PRIVACY-FIRST PROMISE
 • No Internet Required: Compass, Vastu engine, level, and declination run completely on-device.
@@ -117,23 +114,21 @@ Whether you are checking house directions, buying or renting a new property, ali
 ━━━━━━━━━━━━━━━━━━━━
 
 🧭 1. अल्ट्रा-एक्यूरेट 360° डिजिटल कंपास
-• चुंबकीय व वास्तविक उत्तर (True North / Magnetic North) का सटीक चयन।
-• दिशा, डिग्री, अज़ीमुथ व पूर्ण DMS अक्षांश-देशांतर (Latitude/Longitude)।
-• अल्टीमीटर (समुद्र तल से ऊंचाई) व वायुमंडलीय दबाव का लाइव मापन।
-• 1-टैप रीडिंग लॉक (Freeze): चलते समय भी रीडिंग को स्थिर रखकर नोट करें।
-• जीपीएस गति मापक (Speedometer): कार, बाइक व यात्रा हेतु किमी/घंटा में गति।
+• चुंबकीय व वास्तविक उत्तर (True North / Magnetic North) + कस्टम डिक्लिनेशन सेटिंग (-30° से +30°)।
+• सूर्य सत्यापन (Sun Check): आकाश में सूर्य की स्थिति से कंपास की शुद्धता जांचें।
+• सहेजी गई दिशाएं (Saved Bearings): मुख्य द्वार, प्लॉट गेट या पूजा स्थान की डिग्री सेव करें व ट्रैक करें।
+• 1-टैप रीडिंग लॉक (Freeze), किबला दिशा, अल्टीमीटर, बैरोमीटर, जीपीएस गति मापक व DMS निर्देशांक।
 
-🏠 2. वैदिक वास्तु शास्त्र एवं 32 देवता पद सुइट
-• 16 वास्तु दिशाएँ एवं पंचतत्व: उत्तर (कुबेर/धन), पूर्व (सूर्य/ज्ञान), दक्षिण (स्थिरता), पश्चिम (लाभ), ईशान (जल), आग्नेय (अग्नि), नैऋत्य (पृथ्वी), वायव्य (वायु)।
-• 32 देवता पद मुख्य द्वार परीक्षक: जानें कि आपका मुख्य प्रवेश द्वार (N4 कुबेर, N5 सोम, E3 जयंत, E4 इंद्र) शुभ है या नहीं।
-• वास्तु कुंडली व ऑडिट सर्टिफिकेट: घर के सभी कमरों (पूजा घर, रसोई, बेडरूम, मुख्य द्वार) का वास्तु स्कोर निकालें और सुंदर रिपोर्ट शेयर करें।
-• एआर (AR) कैमरा वास्तु स्कैनर: कैमरे के माध्यम से सीधे कमरे व दरवाजे पर लाइव वास्तु दिशा देखें।
-• मेरी शुभ दिशा: अपनी जन्म राशि के अनुसार अपने लिए सबसे भाग्यशाली दिशा जानें।
+🏠 2. वैदिक वास्तु शास्त्र, AR एवं 32 देवता पद सुइट
+• 16 वास्तु दिशाएँ एवं पंचतत्व + 32 देवता पद मुख्य द्वार परीक्षक (N4 कुबेर, N5 सोम, E3 जयंत, E4 इंद्र)।
+• वास्तु कुंडली व ऑडिट सर्टिफिकेट: घर के सभी कमरों का वास्तु स्कोर निकालें और रिपोर्ट शेयर करें।
+• AR कैमरा वास्तु स्कैनर व फ्लोर प्लान ओवरले: लाइव मिनी-कंपास (PiP) और लेवल गाइड के साथ।
+• मेरी शुभ दिशा (राशि अनुसार), फेंगशुई व वैदिक अंकशास्त्र (Lo-Shu Grid)।
 
-📐 3. प्रिसिजन स्पिरिट एवं बबल लेवल (Water Level)
-• डुअल-एक्सिस 2D व 3D इनक्लिनोमीटर: पिच और रोल कोण का 0.1° तक सटीक माप।
-• हैप्टिक एवं ध्वनि संकेत: सतह बिल्कुल समतल (0.0° Flat) होते ही सुखद बीप व वाइब्रेशन।
-• फोटो फ्रेम, फर्नीचर, निर्माण व टाइल्स लगाने के लिए सर्वोत्तम उपकरण।
+📐 3. 3-इन-1 प्रिसिजन स्पिरिट व बबल लेवल (Water Level)
+• 2D बुलआई, ड्यूल वायल और नया 'किनारा / लंब' (Edge / Plumb) मोड — दीवार, फ्रेम व ढलान मापने हेतु।
+• 180° फ्लिप हार्डवेयर कैलिब्रेशन, ज़ीरो टेयर (Zero Tare) और डिग्री / % ढलान / mm/m / in/ft इकाइयां।
+• सतह बिल्कुल समतल (0.0°) होते ही सुखद बीप और हैप्टिक वाइब्रेशन।
 
 🪔 4. दैनिक चौघड़िया, पंचांग एवं राहु काल
 • लाइव चौघड़िया: अमृत, शुभ, लाभ, चर, रोग, काल व उद्वेग का सटीक समय।
