@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { CompassStyleId, Language, CompassStyleVariant } from '@/types/compass';
-import { Sun } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { VASTU_32_PADAS, VastuPada32 } from '@/lib/vastu32Devta';
 import { getVariant } from '@/components/compass/CompassStyles';
@@ -10,6 +10,7 @@ interface Props {
   language: Language;
   displayHeading: number | null;
   sunPos: number | null;
+  moonPos?: number | null;
   isQiblaMode: boolean;
   qiblaBearing: number;
   qiblaDistanceKm: number;
@@ -159,6 +160,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
   language,
   displayHeading,
   sunPos,
+  moonPos = null,
   isQiblaMode,
   qiblaBearing,
   qiblaDistanceKm,
@@ -1150,6 +1152,18 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
             </div>
           )}
 
+          {/* Moon Badge (Real-time Lunar Position via SunCalc) — hidden for minimal_onyx */}
+          {moonPos !== null && moonPos !== undefined && (styleId as string) !== 'minimal_onyx' && !isMinimalOnyx && (
+            <div className="absolute inset-0 flex justify-center pointer-events-none" style={{ transform: `rotate(${moonPos}deg)` }}>
+              <div className="flex flex-col items-center mt-10">
+                <div className="flex items-center gap-1 bg-indigo-950/90 text-indigo-100 px-1.5 py-0.5 rounded-full shadow-[0_0_10px_rgba(99,102,241,0.7)] border border-indigo-400/70">
+                  <Moon className="w-3 h-3 fill-indigo-200 text-indigo-200" />
+                  <span className="text-[11px] font-black tracking-wider leading-none">{isHi ? 'चंद्र' : 'Moon'}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Qibla Indicator on Dial */}
           {isQiblaMode && (
             <div className="absolute inset-0 flex justify-center pointer-events-none" style={{ transform: `rotate(${qiblaBearing}deg)` }}>
@@ -1177,7 +1191,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           {/* Target Bearing Reticle on Dial */}
           {targetBearing !== null && targetBearing !== undefined && !isQiblaMode && (
             <div className="absolute inset-0 flex justify-center pointer-events-none" style={{ transform: `rotate(${targetBearing}deg)` }}>
-              <div className="flex flex-col items-center mt-3 z-30 animate-pulse">
+              <div className="flex flex-col items-center mt-3 z-30">
                 <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[9px] border-t-amber-400" />
                 <span className="px-1.5 py-0.5 mt-0.5 rounded-full text-[12px] font-black bg-amber-500 text-stone-950 shadow-md">
                   {Math.round(targetBearing)}°
@@ -1201,7 +1215,6 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           >
             <div style={{ transform: 'translateY(-152px)' }}>
               <svg
-                className="animate-satellite-blink"
                 width="22"
                 height="22"
                 viewBox="0 0 24 24"
@@ -1758,7 +1771,7 @@ export const CompassDialRenderer = React.memo(function CompassDialRenderer({
           >
             {/* Visual Re-center Ripple Wave */}
             {recenterPulse && (
-              <span className="absolute -inset-2 rounded-full border-2 border-amber-400 animate-ping pointer-events-none opacity-80" />
+              <span className="absolute -inset-2 rounded-full border-2 border-amber-400 pointer-events-none opacity-80 transition-opacity duration-300" />
             )}
 
             {styleId === 'satellite_earth' ? (

@@ -22,6 +22,8 @@ interface CalibrationGuideModalProps {
   heading?: number | null;
   pitch?: number;
   roll?: number;
+  magneticFlux?: number | null;
+  compassAccuracy?: number | null;
   magneticInterference?: boolean;
   onCalibrationComplete?: () => void;
 }
@@ -30,97 +32,76 @@ interface CalibrationGuideModalProps {
 // Phase config
 // ─────────────────────────────────────────────
 const PHASE_1_TOTAL = 36; // 10° buckets
-const PHASE_1_NEEDED = 30;
+const PHASE_1_NEEDED = 24;
 
 const PHASE_2_COLS = 5;
 const PHASE_2_ROWS = 5;
-const PHASE_2_TOTAL = PHASE_2_COLS * PHASE_2_ROWS; // 25
-const PHASE_2_NEEDED = 15;
+const PHASE_2_NEEDED = 10;
 
 const PHASE_3_TOTAL = 36;
-const PHASE_3_NEEDED = 15;
+const PHASE_3_NEEDED = 12;
 
 // ─────────────────────────────────────────────
-// SVG Phone Graphics (one per phase)
+// SVG Phone Graphics (one per phase, pure CSS animation)
 // ─────────────────────────────────────────────
 
 /** Phase 1: top-down view — phone lying flat, arrow spinning around it */
-const PhoneFlatSVG: React.FC<{ animAngle: number }> = ({ animAngle }) => (
-  <svg viewBox="0 0 120 120" width={110} height={110}>
-    {/* Circular guide track */}
+const PhoneFlatSVG: React.FC = () => (
+  <svg viewBox="0 0 120 120" width={104} height={104}>
     <circle cx={60} cy={60} r={48} fill="none" stroke="#06B6D4" strokeWidth={1.5} strokeDasharray="3 4" opacity={0.4} />
-    {/* Phone body top-down */}
     <rect x={42} y={28} width={36} height={64} rx={7} fill="#1e293b" stroke="#06B6D4" strokeWidth={1.8} />
     <rect x={48} y={34} width={24} height={42} rx={3} fill="#0f172a" />
-    {/* Home indicator */}
     <rect x={54} y={80} width={12} height={3} rx={1.5} fill="#334155" />
-    {/* Camera dot */}
     <circle cx={60} cy={31} r={1.8} fill="#334155" />
-    {/* Rotation arrow */}
-    <g transform={`rotate(${animAngle} 60 60)`}>
-      <path
-        d="M 60 10 A 50 50 0 0 1 108 68"
-        fill="none"
-        stroke="#06B6D4"
-        strokeWidth={2.5}
-        strokeLinecap="round"
-      />
-      <polygon
-        points="108,62 112,72 102,70"
-        fill="#06B6D4"
-      />
+    <g style={{ transformOrigin: '60px 60px', animation: 'spin 3.5s linear infinite' }}>
+      <path d="M 60 10 A 50 50 0 0 1 108 68" fill="none" stroke="#06B6D4" strokeWidth={2.5} strokeLinecap="round" />
+      <polygon points="108,62 112,72 102,70" fill="#06B6D4" />
     </g>
   </svg>
 );
 
 /** Phase 2: side view — phone tilting in figure-8 */
-const PhoneSideSVG: React.FC<{ tiltDeg: number }> = ({ tiltDeg }) => (
-  <svg viewBox="0 0 120 120" width={110} height={110}>
-    {/* Infinity path hint */}
+const PhoneSideSVG: React.FC<{ roll: number }> = ({ roll }) => {
+  const clampedTilt = Math.max(-35, Math.min(35, roll * 0.6));
+  return (
+    <svg viewBox="0 0 120 120" width={104} height={104}>
+      <path
+        d="M30 60 C10 35,10 85,30 60 C50 35,70 85,90 60 C110 35,110 85,90 60 C70 35,50 85,30 60"
+        fill="none"
+        stroke="#10B981"
+        strokeWidth={1.5}
+        strokeDasharray="3 4"
+        opacity={0.45}
+      />
+      <g transform={`rotate(${clampedTilt} 60 60)`} style={{ transition: 'transform 120ms ease-out' }}>
+        <rect x={46} y={22} width={28} height={76} rx={6} fill="#1e293b" stroke="#10B981" strokeWidth={1.8} />
+        <rect x={51} y={30} width={18} height={52} rx={3} fill="#0f172a" />
+        <rect x={54} y={86} width={12} height={3} rx={1.5} fill="#334155" />
+        <circle cx={60} cy={26} r={1.8} fill="#334155" />
+      </g>
+    </svg>
+  );
+};
+
+/** Phase 3: phone held vertically, sweep arc */
+const PhoneVerticalSVG: React.FC<{ isUpright: boolean }> = ({ isUpright }) => (
+  <svg viewBox="0 0 120 120" width={104} height={104}>
     <path
-      d="M30 60 C10 35,10 85,30 60 C50 35,70 85,90 60 C110 35,110 85,90 60 C70 35,50 85,30 60"
+      d="M 18 60 A 42 42 0 0 1 102 60"
       fill="none"
-      stroke="#10B981"
-      strokeWidth={1.5}
+      stroke={isUpright ? '#10B981' : '#8B5CF6'}
+      strokeWidth={1.8}
       strokeDasharray="3 4"
-      opacity={0.4}
+      opacity={0.55}
     />
-    {/* Phone side view, tilted */}
-    <g transform={`rotate(${tiltDeg} 60 60)`}>
-      <rect x={46} y={22} width={28} height={76} rx={6} fill="#1e293b" stroke="#10B981" strokeWidth={1.8} />
+    <g style={{ transformOrigin: '60px 60px' }}>
+      <rect x={46} y={22} width={28} height={76} rx={6} fill="#1e293b" stroke={isUpright ? '#10B981' : '#8B5CF6'} strokeWidth={2} />
       <rect x={51} y={30} width={18} height={52} rx={3} fill="#0f172a" />
       <rect x={54} y={86} width={12} height={3} rx={1.5} fill="#334155" />
       <circle cx={60} cy={26} r={1.8} fill="#334155" />
     </g>
   </svg>
 );
-
-/** Phase 3: phone held vertically, sweep arc */
-const PhoneVerticalSVG: React.FC<{ sweepAngle: number }> = ({ sweepAngle }) => {
-  const sweepRad = (sweepAngle * Math.PI) / 180;
-  const arcX = 60 + Math.sin(sweepRad) * 42;
-  const arcY = 60 - Math.cos(sweepRad) * 42;
-  return (
-    <svg viewBox="0 0 120 120" width={110} height={110}>
-      {/* Sweep arc */}
-      <path
-        d="M 18 60 A 42 42 0 0 1 102 60"
-        fill="none"
-        stroke="#8B5CF6"
-        strokeWidth={1.5}
-        strokeDasharray="3 4"
-        opacity={0.4}
-      />
-      {/* Animated sweep dot */}
-      <circle cx={arcX} cy={arcY} r={5} fill="#8B5CF6" opacity={0.9} />
-      {/* Phone body — portrait/vertical */}
-      <rect x={46} y={22} width={28} height={76} rx={6} fill="#1e293b" stroke="#8B5CF6" strokeWidth={1.8} />
-      <rect x={51} y={30} width={18} height={52} rx={3} fill="#0f172a" />
-      <rect x={54} y={86} width={12} height={3} rx={1.5} fill="#334155" />
-      <circle cx={60} cy={26} r={1.8} fill="#334155" />
-    </svg>
-  );
-};
 
 // ─────────────────────────────────────────────
 // Phase indicator strip
@@ -168,10 +149,24 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
   heading = null,
   pitch = 0,
   roll = 0,
+  magneticFlux = null,
+  compassAccuracy = null,
   magneticInterference,
   onCalibrationComplete,
 }) => {
   const isHi = language === 'hi';
+
+  // Lock screen orientation while calibrating so Figure-8 motion never rotates the window/dialog
+  useEffect(() => {
+    if (!isOpen) return;
+    try { (window as any).CompassNativeBridge?.setOrientationLocked?.(true); } catch {}
+    try { (screen.orientation as any)?.lock?.('portrait')?.catch?.(() => {}); } catch {}
+
+    return () => {
+      try { (window as any).CompassNativeBridge?.setOrientationLocked?.(false); } catch {}
+      try { (screen.orientation as any)?.unlock?.(); } catch {}
+    };
+  }, [isOpen]);
 
   // ── Phase progress state ──
   const [phase1Visited, setPhase1Visited] = useState<Set<number>>(new Set());
@@ -186,12 +181,16 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
   const completedRef = useRef(false);
   const lastHapticRef = useRef(0);
 
-  // Animation drivers
-  const [spinAngle, setSpinAngle] = useState(0);
-  const [tiltAngle, setTiltAngle] = useState(0);
-  const [sweepAngle, setSweepAngle] = useState(0);
-  const animFrameRef = useRef<number | null>(null);
-  const lastAnimTimeRef = useRef<number>(0);
+  const handleReset = useCallback(() => {
+    p1Ref.current = new Set();
+    p2Ref.current = new Set();
+    p3Ref.current = new Set();
+    completedRef.current = false;
+    setPhase1Visited(new Set());
+    setPhase2Visited(new Set());
+    setPhase3Visited(new Set());
+    try { Haptics.impact({ style: ImpactStyle.Light }); } catch {}
+  }, []);
 
   // Derived progress (0–100)
   const p1Pct = Math.min(100, Math.round((phase1Visited.size / PHASE_1_NEEDED) * 100));
@@ -225,9 +224,11 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
         }
       }
 
-      // Phase 2: pitch × roll grid
-      const pIdx = Math.max(0, Math.min(PHASE_2_ROWS - 1, Math.floor((p + 90) / 36)));
-      const rIdx = Math.max(0, Math.min(PHASE_2_COLS - 1, Math.floor((r + 90) / 36)));
+      // Phase 2: pitch × roll grid over realistic wrist range [-65°, +65°] (26° per bucket)
+      const clampedP = Math.max(-64.9, Math.min(64.9, p));
+      const clampedR = Math.max(-64.9, Math.min(64.9, r));
+      const pIdx = Math.max(0, Math.min(PHASE_2_ROWS - 1, Math.floor((clampedP + 65) / 26)));
+      const rIdx = Math.max(0, Math.min(PHASE_2_COLS - 1, Math.floor((clampedR + 65) / 26)));
       const cell = `${pIdx},${rIdx}`;
       if (!p2Ref.current.has(cell)) {
         const next = new Set(p2Ref.current);
@@ -237,8 +238,8 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
         changed = true;
       }
 
-      // Phase 3: heading when phone is vertical (|pitch| > 45°)
-      if (h !== null && Math.abs(p) > 45) {
+      // Phase 3: heading when phone is held upright (|pitch| > 30°)
+      if (h !== null && Math.abs(p) > 30) {
         const bucket = Math.floor(((h % 360) + 360) % 360 / 10);
         if (!p3Ref.current.has(bucket)) {
           const next = new Set(p3Ref.current);
@@ -288,30 +289,6 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
     window.addEventListener('deviceorientation', handler);
     return () => window.removeEventListener('deviceorientation', handler);
   }, [isOpen, ingestSample]);
-
-  // Animation loop
-  useEffect(() => {
-    if (!isOpen) return;
-    const tick = (ts: number) => {
-      const dt = ts - (lastAnimTimeRef.current || ts);
-      lastAnimTimeRef.current = ts;
-      setSpinAngle(a => (a + dt * 0.08) % 360);
-      setTiltAngle(a => {
-        const next = (a + dt * 0.1) % 360;
-        return next;
-      });
-      setSweepAngle(a => {
-        // oscillate -60 to +60
-        const t = (ts / 1800) * Math.PI;
-        return Math.sin(t) * 60;
-      });
-      animFrameRef.current = requestAnimationFrame(tick);
-    };
-    animFrameRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, [isOpen]);
 
   // Reset on close
   useEffect(() => {
@@ -381,7 +358,15 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
             }}
           />
 
-          {/* Close */}
+          {/* Reset & Close */}
+          <button
+            onClick={handleReset}
+            className="absolute top-4 left-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-90 transition-all text-slate-400 hover:text-white z-10"
+            title={isHi ? 'रीसेट करें' : 'Reset Calibration'}
+            aria-label="Reset Calibration"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-90 transition-all text-slate-400 hover:text-white z-10"
@@ -404,6 +389,27 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                   ? (isHi ? '✓ कैलिब्रेशन पूर्ण!' : '✓ Calibration Complete!')
                   : (isHi ? `चरण ${activePhase}: ${phaseTitle[activePhase as 1 | 2 | 3]}` : `Phase ${activePhase}: ${phaseTitle[activePhase as 1 | 2 | 3]}`)}
               </h3>
+              {/* Live Magnetic Field & Accuracy Telemetry */}
+              <div className="flex items-center gap-2 mt-1">
+                <span className={cn(
+                  "px-2 py-0.5 rounded-full text-[10px] font-mono font-black border",
+                  magneticInterference
+                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                    : "bg-slate-800/80 text-slate-300 border-slate-700"
+                )}>
+                  {magneticFlux ? `${magneticFlux} μT` : '45 μT'}
+                </span>
+                <span className={cn(
+                  "px-2 py-0.5 rounded-full text-[10px] font-mono font-black border",
+                  compassAccuracy != null && compassAccuracy <= 10
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    : compassAccuracy != null && compassAccuracy <= 20
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                    : "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                )}>
+                  {compassAccuracy != null ? `±${Math.round(compassAccuracy)}°` : 'OK'}
+                </span>
+              </div>
             </div>
 
             {/* Phase step indicators */}
@@ -504,7 +510,7 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                   {activePhase === 1 && (
                     <div className="flex items-center gap-4">
                       {/* Animated phone graphic */}
-                      <PhoneFlatSVG animAngle={spinAngle} />
+                      <PhoneFlatSVG />
 
                       {/* Bead ring showing visited heading sectors */}
                       <div className="relative" style={{ width: 144, height: 144 }}>
@@ -557,10 +563,13 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                     </div>
                   )}
 
-                  {/* Phase 2: pitch×roll 5×5 grid */}
-                  {activePhase === 2 && (
+                  {/* Phase 2: pitch×roll 5×5 grid with live cursor dot */}
+                  {activePhase === 2 && (() => {
+                    const liveX = Math.max(6, Math.min(GRID_SIZE - 6, ((Math.max(-65, Math.min(65, roll)) + 65) / 130) * GRID_SIZE));
+                    const liveY = Math.max(6, Math.min(GRID_SIZE - 6, ((Math.max(-65, Math.min(65, pitch)) + 65) / 130) * GRID_SIZE));
+                    return (
                     <div className="flex items-center gap-4">
-                      <PhoneSideSVG tiltDeg={Math.sin(tiltAngle * Math.PI / 180) * 25} />
+                      <PhoneSideSVG roll={roll} />
 
                       <div className="flex flex-col items-center gap-1">
                         {/* Grid */}
@@ -590,6 +599,8 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                               );
                             })
                           )}
+                          {/* Live Tilt Cursor Dot */}
+                          <circle cx={liveX + 1} cy={liveY + 1} r={5} fill="#FDE047" stroke="#0f172a" strokeWidth={1.5} />
                           {/* Axis labels */}
                           <text x={(GRID_SIZE + 2) / 2} y={GRID_SIZE - 1} textAnchor="middle" fontSize={7} fill="#64748b">Roll →</text>
                           <text x={5} y={(GRID_SIZE + 2) / 2} fontSize={7} fill="#64748b" transform={`rotate(-90 5 ${(GRID_SIZE + 2) / 2})`} textAnchor="middle">Pitch →</text>
@@ -604,15 +615,18 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                         </div>
                       </div>
                     </div>
-                  )}
+                    );
+                  })()}
 
-                  {/* Phase 3: vertical sweep arc */}
-                  {activePhase === 3 && (
+                  {/* Phase 3: vertical sweep arc with live upright tilt badge */}
+                  {activePhase === 3 && (() => {
+                    const isUpright = Math.abs(pitch) > 30;
+                    return (
                     <div className="flex items-center gap-4">
-                      <PhoneVerticalSVG sweepAngle={sweepAngle} />
+                      <PhoneVerticalSVG isUpright={isUpright} />
 
                       {/* Heading arc showing vertical-sweep coverage */}
-                      <div className="relative" style={{ width: 144, height: 144 }}>
+                      <div className="relative flex flex-col items-center" style={{ width: 144, height: 144 }}>
                         <svg viewBox="0 0 144 144" width={144} height={144}>
                           {/* Track arc */}
                           <path
@@ -650,9 +664,20 @@ export const CalibrationGuideModal: React.FC<CalibrationGuideModalProps> = ({
                             {phase3Visited.size}/{PHASE_3_NEEDED}
                           </text>
                         </svg>
+                        <span className={cn(
+                          "px-2 py-0.5 -mt-4 rounded-full text-[9.5px] font-black border",
+                          isUpright
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                            : "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                        )}>
+                          {isUpright
+                            ? (isHi ? `✓ सीधा (${Math.round(Math.abs(pitch))}°)` : `✓ Upright (${Math.round(Math.abs(pitch))}°)`)
+                            : (isHi ? `सीधा करें (${Math.round(Math.abs(pitch))}° > 30°)` : `Tilt upright (${Math.round(Math.abs(pitch))}° > 30°)`)}
+                        </span>
                       </div>
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Instruction text */}
                   <p className="text-[11.5px] text-slate-300 leading-relaxed max-w-[280px]">

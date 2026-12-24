@@ -387,7 +387,7 @@ export const ARVastuScanner = ({
                 }
               }}
               className={cn(
-                "px-3 py-1.5 rounded-full border backdrop-blur-md active:scale-90 transition-all flex items-center gap-1.5 text-[12px] font-black uppercase tracking-wider",
+                "px-3 py-1.5 rounded-full border active:scale-90 transition-all flex items-center gap-1.5 text-[12px] font-black uppercase tracking-wider",
                 frozenHeading !== null
                   ? "bg-amber-500 border-amber-300 text-stone-950 shadow-[0_0_14px_rgba(245,158,11,0.6)]"
                   : "bg-black/60 border-white/20 text-white"
@@ -400,7 +400,7 @@ export const ARVastuScanner = ({
 
             <button
               onClick={onClose}
-              className="p-2.5 rounded-full bg-black/60 border border-white/20 text-white backdrop-blur-md active:scale-90 transition-transform"
+              className="p-2.5 rounded-full bg-black/60 border border-white/20 text-white active:scale-90 transition-transform"
             >
               <X className="w-5 h-5" />
             </button>
@@ -408,7 +408,7 @@ export const ARVastuScanner = ({
         </div>
 
         {/* Top Floating Compass Tape (Degrees Ribbon) */}
-        <div className="w-full max-w-sm h-12 bg-black/50 backdrop-blur-md rounded-2xl border border-white/20 relative overflow-hidden flex items-center justify-center">
+        <div className="w-full max-w-sm h-12 bg-black/50 rounded-2xl border border-white/20 relative overflow-hidden flex items-center justify-center">
           <div className="absolute inset-y-0 w-1 bg-amber-400 z-10" />
           <div
             className="flex items-center gap-8 text-white font-mono text-xs font-bold transition-transform duration-100 ease-out"
@@ -474,7 +474,7 @@ export const ARVastuScanner = ({
           )} />
           
           <div className={cn(
-            "w-48 h-48 rounded-full border border-white/30 backdrop-blur-[2px] flex flex-col items-center justify-center text-center p-3 shadow-2xl transition-colors duration-500",
+            "w-48 h-48 rounded-full border border-white/30 flex flex-col items-center justify-center text-center p-3 shadow-2xl transition-colors duration-500",
             isAuspicious ? "bg-emerald-950/30 border-emerald-400/50" : isSevereDosha ? "bg-red-950/30 border-red-500/50" : "bg-amber-950/30 border-amber-400/50"
           )}>
             <span className="text-3xl font-black text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
@@ -492,7 +492,7 @@ export const ARVastuScanner = ({
         </div>
 
         {/* Floating Zone & Dosha Diagnosis Pill */}
-        <div className="mt-4 w-full max-w-xs px-4 py-3 rounded-2xl bg-black/70 backdrop-blur-md border border-white/20 text-center shadow-xl">
+        <div className="mt-4 w-full max-w-xs px-4 py-3 rounded-2xl bg-black/70 border border-white/20 text-center shadow-xl">
           <div className="flex items-center justify-center gap-1.5 mb-1">
             {activeRoom === 'entrance' ? (
               ['N3', 'N4', 'N5', 'E3', 'E4', 'S3', 'S4', 'W3', 'W4'].includes(currentDevta.id) ? (
@@ -552,7 +552,7 @@ export const ARVastuScanner = ({
         {/* Shutter Button */}
         <button
           onClick={captureSnapshot}
-          className="w-16 h-16 rounded-full bg-white/20 border-4 border-white flex items-center justify-center active:scale-90 transition-transform shadow-2xl backdrop-blur-md"
+          className="w-16 h-16 rounded-full bg-white/20 border-4 border-white flex items-center justify-center active:scale-90 transition-transform shadow-2xl"
         >
           <div className="w-11 h-11 rounded-full bg-white flex items-center justify-center">
             <Camera className="w-5 h-5 text-stone-950" />
@@ -621,7 +621,7 @@ export const ARVastuScanner = ({
 
       {/* Camera Error Banner */}
       {cameraError && (
-        <div className="absolute top-20 inset-x-4 mx-auto max-w-sm p-4 rounded-2xl bg-red-950/90 border border-red-500/50 text-red-200 text-xs font-bold text-center backdrop-blur-md z-30 flex flex-col items-center gap-2.5 shadow-2xl">
+        <div className="absolute top-20 inset-x-4 mx-auto max-w-sm p-4 rounded-2xl bg-red-950/90 border border-red-500/50 text-red-200 text-xs font-bold text-center z-30 flex flex-col items-center gap-2.5 shadow-2xl">
           <p>{cameraError}</p>
           <button
             onClick={() => startStream()}

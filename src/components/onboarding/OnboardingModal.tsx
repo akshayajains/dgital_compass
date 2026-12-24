@@ -17,12 +17,15 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+export type UserPurpose = 'vastu' | 'travel' | 'level';
+
 export interface OnboardingModalProps {
   isOpen: boolean;
   onClose: () => void;
   language: string;
   theme: string;
   onHaptic?: () => void;
+  onSelectPurpose?: (purpose: UserPurpose) => void;
 }
 
 interface OnboardingSlide {
@@ -141,14 +144,26 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   onClose,
   language,
   theme,
-  onHaptic
+  onHaptic,
+  onSelectPurpose
 }) => {
+  const [viewMode, setViewMode] = useState<'purpose' | 'slides'>('purpose');
   const [currentSlideIndex, setCurrentSlideIndex] = useState<number>(0);
   const isHi = language === 'hi';
   const slide = ONBOARDING_SLIDES[currentSlideIndex];
   const isLastSlide = currentSlideIndex === ONBOARDING_SLIDES.length - 1;
 
   if (!isOpen) return null;
+
+  const handleChoosePurpose = (purpose: UserPurpose) => {
+    onHaptic?.();
+    try {
+      localStorage.setItem('com.spiritual.compass.onboarding_completed', 'true');
+      localStorage.setItem('com.spiritual.compass.user_purpose', purpose);
+    } catch {}
+    onSelectPurpose?.(purpose);
+    onClose();
+  };
 
   const handleNext = () => {
     onHaptic?.();
@@ -208,11 +223,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <div className="w-full flex items-center justify-between pb-2 border-b border-current/10">
             <div className="flex items-center gap-1.5">
               <span className="text-[12px] font-black uppercase tracking-[0.2em] opacity-60">
-                {isHi ? 'ऐप गाइड' : 'WELCOME GUIDE'}
+                {viewMode === 'purpose'
+                  ? (isHi ? 'त्वरित सेटअप' : 'QUICK SETUP')
+                  : (isHi ? 'ऐप गाइड' : 'WELCOME GUIDE')}
               </span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full border border-current/15 opacity-75">
-                {currentSlideIndex + 1} / {ONBOARDING_SLIDES.length}
-              </span>
+              {viewMode === 'slides' && (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full border border-current/15 opacity-75">
+                  {currentSlideIndex + 1} / {ONBOARDING_SLIDES.length}
+                </span>
+              )}
             </div>
 
             <button
@@ -223,6 +242,100 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <X className="w-3 h-3" />
             </button>
           </div>
+
+          {viewMode === 'purpose' ? (
+            <div className="flex-1 flex flex-col justify-between py-4 gap-3">
+              <div className="text-center">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase tracking-wider mb-2">
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>{isHi ? '100% ऑफ़लाइन • शून्य विज्ञापन' : '100% Offline • Zero Ads'}</span>
+                </div>
+                <h2 className="text-xl font-black tracking-tight">
+                  {isHi ? 'आप किस उद्देश्य से उपयोग करेंगे?' : 'Pick Your Primary Purpose'}
+                </h2>
+                <p className="text-xs opacity-70 mt-1">
+                  {isHi ? 'आपकी पसंद अनुसार ऐप तुरंत सेट हो जाएगा' : 'We will tailor the Compass layout for you in 1 tap'}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <button
+                  onClick={() => handleChoosePurpose('vastu')}
+                  className={cn(
+                    "w-full p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all active:scale-[0.98]",
+                    theme === 'light'
+                      ? "bg-amber-50/90 border-amber-300 hover:bg-amber-100"
+                      : "bg-amber-500/10 border-amber-500/35 hover:bg-amber-500/20"
+                  )}
+                >
+                  <div className="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+                    <Home className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-black text-sm">{isHi ? '🏠 घर का वास्तु व मुहूर्त' : '🏠 Home Vastu & Muhurat'}</div>
+                    <div className="text-[11px] opacity-75 mt-0.5 leading-snug">
+                      {isHi ? '32 देवता पद, 16 दिशाएं व दैनिक चौघड़िया' : '32 Devta Padas, 16 Zones & Daily Choghadiya'}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 opacity-50 shrink-0" />
+                </button>
+
+                <button
+                  onClick={() => handleChoosePurpose('travel')}
+                  className={cn(
+                    "w-full p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all active:scale-[0.98]",
+                    theme === 'light'
+                      ? "bg-sky-50/90 border-sky-300 hover:bg-sky-100"
+                      : "bg-sky-500/10 border-sky-500/35 hover:bg-sky-500/20"
+                  )}
+                >
+                  <div className="w-11 h-11 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+                    <Compass className="w-5 h-5 text-sky-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-black text-sm">{isHi ? '🧭 यात्रा व सटीक दिशा' : '🧭 Travel & Outdoor Compass'}</div>
+                    <div className="text-[11px] opacity-75 mt-0.5 leading-snug">
+                      {isHi ? 'सरल 360° डायल, सूर्य/चंद्र व बैक-अजीमथ' : 'Clean 360° Dial, Sun/Moon & Back-Azimuth'}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 opacity-50 shrink-0" />
+                </button>
+
+                <button
+                  onClick={() => handleChoosePurpose('level')}
+                  className={cn(
+                    "w-full p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all active:scale-[0.98]",
+                    theme === 'light'
+                      ? "bg-emerald-50/90 border-emerald-300 hover:bg-emerald-100"
+                      : "bg-emerald-500/10 border-emerald-500/35 hover:bg-emerald-500/20"
+                  )}
+                >
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                    <Gauge className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-black text-sm">{isHi ? '📐 कारपेंटर व स्पिरिट लेवल' : '📐 Carpenter & Spirit Level'}</div>
+                    <div className="text-[11px] opacity-75 mt-0.5 leading-snug">
+                      {isHi ? '0.1° बुलआई, ट्यूबुलर व प्लंब (90°) मोड' : '0.1° Dual-Axis Bullseye, Vials & Plumb Mode'}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 opacity-50 shrink-0" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onHaptic?.();
+                  setViewMode('slides');
+                }}
+                className="w-full pt-2 text-center text-[11px] font-bold opacity-65 hover:opacity-100 underline underline-offset-2"
+              >
+                {isHi ? 'सभी फीचर्स गाइड देखें ›' : 'Explore full feature guide ›'}
+              </button>
+            </div>
+          ) : (
+          <>
 
           {/* Slide Content Area with AnimatePresence */}
           <div className="flex-1 flex flex-col justify-center py-4 relative">
@@ -338,6 +451,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </button>
             </div>
           </div>
+          </>
+          )}
 
         </motion.div>
       </div>

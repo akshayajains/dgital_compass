@@ -33,7 +33,6 @@ export interface CompassEngineState {
   isMagneticInterference: boolean;
   compassAccuracy: number | null;
   declination: number;
-  velocity: number;
 }
 
 export interface CompassEngineOptions {
@@ -74,7 +73,6 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
 
   // ─── Damped-spring heading animation ─────────────────────────────────────
   const [smoothHeading, setSmoothHeading] = useState<number>(0);
-  const [velocity, setVelocity]           = useState<number>(0);
   const smoothHeadingRef  = useRef<number>(0);
   const velocityRef       = useRef<number>(0);
   const targetHeadingRef  = useRef<number>(0);
@@ -116,10 +114,8 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
         smoothHeadingRef.current = target;
         velocityRef.current      = 0;
         setSmoothHeading(Math.round(target * 10) / 10);
-        setVelocity(0);
         rafRef.current = null;
       } else {
-        setVelocity(Math.round(velocityRef.current * 1000) / 1000);
         rafRef.current = requestAnimationFrame(step);
       }
     };
@@ -143,25 +139,19 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
     }
 
     if (!isNaN(nativePitch)) {
-      const diffBeta = Math.abs(nativePitch - smoothedPitchRef.current);
-      if (diffBeta >= 0.15) {
-        smoothedPitchRef.current += (nativePitch - smoothedPitchRef.current) * 0.28;
-        const nextPitch = Math.abs(smoothedPitchRef.current) < 0.08
-          ? 0
-          : Math.round(smoothedPitchRef.current * 10) / 10;
-        setPitch(nextPitch);
-      }
+      smoothedPitchRef.current += (nativePitch - smoothedPitchRef.current) * 0.28;
+      const nextPitch = Math.abs(smoothedPitchRef.current) < 0.05
+        ? 0
+        : Math.round(smoothedPitchRef.current * 10) / 10;
+      setPitch(prev => (prev === nextPitch ? prev : nextPitch));
     }
 
     if (!isNaN(nativeRoll)) {
-      const diffGamma = Math.abs(nativeRoll - smoothedRollRef.current);
-      if (diffGamma >= 0.15) {
-        smoothedRollRef.current += (nativeRoll - smoothedRollRef.current) * 0.28;
-        const nextRoll = Math.abs(smoothedRollRef.current) < 0.08
-          ? 0
-          : Math.round(smoothedRollRef.current * 10) / 10;
-        setRoll(nextRoll);
-      }
+      smoothedRollRef.current += (nativeRoll - smoothedRollRef.current) * 0.28;
+      const nextRoll = Math.abs(smoothedRollRef.current) < 0.05
+        ? 0
+        : Math.round(smoothedRollRef.current * 10) / 10;
+      setRoll(prev => (prev === nextRoll ? prev : nextRoll));
     }
 
     if (nativeFlux > 0) {
@@ -364,7 +354,6 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
     smoothHeadingRef.current = targetHeadingRef.current;
     velocityRef.current      = 0;
     setSmoothHeading(Math.round(targetHeadingRef.current * 10) / 10);
-    setVelocity(0);
   }, []);
 
   return {
@@ -382,6 +371,5 @@ export function useCompassEngine(options: CompassEngineOptions = {}) {
     handleRecenter,
     setPitch,
     setRoll,
-    velocity,
   };
 }

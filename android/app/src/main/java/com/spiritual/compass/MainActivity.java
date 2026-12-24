@@ -1,6 +1,7 @@
 package com.spiritual.compass;
 
 import android.content.Context;
+import android.content.pm.ActivityInfo;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -11,6 +12,7 @@ import android.os.HandlerThread;
 import android.view.Display;
 import android.view.Surface;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 
@@ -34,6 +36,7 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     private Sensor rotationSensor;
     private Sensor accelSensor;
     private Sensor magSensor;
+    private Sensor gyroSensor;
 
     private final float[] gravity = new float[3];
     private final float[] geomagnetic = new float[3];
@@ -46,6 +49,8 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     private volatile boolean hasRotationVectorFix = false;
 
     private float latestHeading = -1f;
+    private float fusedHeading = -1f;
+    private long lastGyroTimestampNs = 0L;
     private float latestPitch = 0f;
     private float latestRoll = 0f;
     private float latestMagFlux = -1f;
@@ -65,9 +70,30 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     private volatile boolean isResumed = false;
     private final AtomicBoolean pendingWebDispatch = new AtomicBoolean(false);
 
+    private class CompassNativeBridge {
+        @JavascriptInterface
+        public void setOrientationLocked(final boolean locked) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        setRequestedOrientation(
+                            locked
+                                ? ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        );
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().addJavascriptInterface(new CompassNativeBridge(), "CompassNativeBridge");
+        }
         sensorThread = new HandlerThread("CompassSensorThread");
         sensorThread.start();
         sensorHandler = new Handler(sensorThread.getLooper());
@@ -80,6 +106,7 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
             }
             accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             magSensor = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
+            gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
         }
     }
 
@@ -90,6 +117,8 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
         pendingWebDispatch.set(false);
         if (sensorManager != null) {
             hasRotationVectorFix = false;
+            lastGyroTimestampNs = 0L;
+            fusedHeading = -1f;
             if (rotationSensor != null) {
                 sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME, sensorHandler);
             }
@@ -98,6 +127,9 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
             }
             if (magSensor != null) {
                 sensorManager.registerListener(this, magSensor, SensorManager.SENSOR_DELAY_GAME, sensorHandler);
+            }
+            if (gyroSensor != null) {
+                sensorManager.registerListener(this, gyroSensor, SensorManager.SENSOR_DELAY_GAME, sensorHandler);
             }
         }
     }
@@ -176,6 +208,21 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
                 gravity[1] += ALPHA_FILTER * (ay - gravity[1]);
                 gravity[2] += ALPHA_FILTER * (az - gravity[2]);
             }
+        } else if (type == Sensor.TYPE_GYROSCOPE) {
+            if (lastGyroTimestampNs > 0L && fusedHeading >= 0f) {
+                float dt = (event.timestamp - lastGyroTimestampNs) * 1e-9f;
+                if (dt > 0f && dt < 0.25f) {
+                    // Project 3D gyro vector onto world-vertical Up axis (row 2 of screenMatrix)
+                    float gx = event.values[0];
+                    float gy = event.values[1];
+                    float gz = event.values[2];
+                    float omegaUp = screenMatrix[6] * gx + screenMatrix[7] * gy + screenMatrix[8] * gz;
+                    float deltaDeg = (float) Math.toDegrees(omegaUp * dt);
+                    fusedHeading = ((fusedHeading - deltaDeg) % 360f + 360f) % 360f;
+                }
+            }
+            lastGyroTimestampNs = event.timestamp;
+            return;
         }
 
         // Throttle heavy 3D matrix remapping & WebView bridge dispatch to ~35 FPS
@@ -234,7 +281,24 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
 
         float azimuthRad = (float) Math.atan2(eastFwd, northFwd);
         float azimuthDeg = (float) Math.toDegrees(azimuthRad);
-        latestHeading = ((azimuthDeg % 360f) + 360f) % 360f;
+        float magHeading = ((azimuthDeg % 360f) + 360f) % 360f;
+
+        // Complementary Fusion: blend Gyroscope prediction with Magnetometer/RotationVector fix
+        if (gyroSensor != null && fusedHeading >= 0f) {
+            float diff = ((magHeading - fusedHeading + 540f) % 360f) - 180f;
+            if (Math.abs(diff) > 35f) {
+                fusedHeading = magHeading;
+            } else {
+                boolean magNoisy = (latestMagAccuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW)
+                        || (latestMagFlux > 0f && (latestMagFlux > 75f || latestMagFlux < 20f));
+                float magGain = magNoisy ? 0.04f : 0.14f;
+                fusedHeading = ((fusedHeading + diff * magGain) % 360f + 360f) % 360f;
+            }
+            latestHeading = fusedHeading;
+        } else {
+            fusedHeading = magHeading;
+            latestHeading = magHeading;
+        }
 
         // 3. Hardware Pitch & Roll (matching W3C beta/gamma sign convention for Spirit Level, with gimbal-lock guard)
         SensorManager.getOrientation(screenMatrix, orientationAngles);

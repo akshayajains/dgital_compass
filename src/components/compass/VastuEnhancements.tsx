@@ -121,19 +121,19 @@ export const VastuEnhancements = memo(({ language, theme, selectedStyle, variant
       {/* ── 8-Zone Visual Floor Plan ── */}
       {activeSection === 'zones' && (
         <div className={cn(
-          "rounded-2xl p-4 border transition-colors duration-300 shadow-md",
+          "rounded-2xl p-3 border transition-colors duration-300 shadow-md",
           palette.telemetryCardBg,
           palette.telemetryCardBorder,
           palette.isLight ? "text-stone-900" : "text-stone-100"
         )}>
-          <h5 className="text-[12px] text-stone-500 uppercase font-black tracking-wider mb-3 flex items-center gap-1.5">
+          <h5 className="text-[12px] text-stone-500 uppercase font-black tracking-wider mb-2 flex items-center gap-1.5">
             <Home className="w-3.5 h-3.5 text-amber-400" />
             {isHi ? '8-दिशा वास्तु नक्शा' : '8-Zone Vastu Map'}
           </h5>
 
-          {/* Octagonal-ish 3x3 grid with center */}
+          {/* Compact 3x3 grid with center (icon + name on same line) */}
           <div className={cn(
-            "grid grid-cols-3 gap-1.5 p-2 rounded-xl border text-center",
+            "grid grid-cols-3 gap-1.5 p-1.5 rounded-xl border text-center",
             theme === 'light' ? "bg-stone-100 border-stone-300" : "bg-black/40 border-white/10"
           )}>
             {[
@@ -153,17 +153,24 @@ export const VastuEnhancements = memo(({ language, theme, selectedStyle, variant
                 <div
                   key={sec.code}
                   className={cn(
-                    "p-2 rounded-lg border flex flex-col items-center justify-center gap-0.5 transition-all",
+                    "px-1.5 py-2 rounded-lg border flex items-center justify-center gap-1 transition-all min-w-0",
                     isCurrent
-                      ? "bg-amber-500/25 border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.4)] scale-[1.03]"
+                      ? "bg-amber-500/25 border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.4)] scale-[1.02]"
                       : zone
                       ? cn("bg-gradient-to-br border", zone.color)
                       : (theme === 'light' ? "bg-white border-stone-300" : "bg-stone-900/60 border-white/10")
                   )}
                 >
-                  <span className={cn("text-[12px] font-black uppercase", theme === 'light' ? "text-stone-500" : "text-stone-300")}>{sec.name}</span>
-                  {zone && <span className="text-[12px]">{zone.icon}</span>}
-                  {isCurrent && <span className={cn("text-[11px] font-black animate-pulse", theme === 'light' ? "text-amber-600" : "text-amber-300")}>●</span>}
+                  {zone && <span className="text-[12px] leading-none shrink-0">{zone.icon}</span>}
+                  <span className={cn(
+                    "text-[11.5px] font-black uppercase truncate leading-none",
+                    isCurrent
+                      ? (theme === 'light' ? "text-amber-950" : "text-amber-200")
+                      : (theme === 'light' ? "text-stone-700" : "text-stone-200")
+                  )}>
+                    {sec.name}
+                  </span>
+                  {isCurrent && <span className={cn("text-[9px] font-black animate-pulse leading-none shrink-0", theme === 'light' ? "text-amber-600" : "text-amber-300")}>●</span>}
                 </div>
               );
             })}

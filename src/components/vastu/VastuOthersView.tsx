@@ -74,6 +74,8 @@ interface Props {
   onPointerUp?: (e: React.PointerEvent) => void;
   weather?: any;
   location?: any;
+  sunriseHour?: number;
+  sunsetHour?: number;
   declination?: number;
   useTrueNorth?: boolean;
   onRecenter?: () => void;
@@ -118,6 +120,8 @@ export const VastuOthersView: React.FC<Props> = ({
   onPointerUp = () => {},
   weather,
   location,
+  sunriseHour,
+  sunsetHour,
   declination = -0.2,
   useTrueNorth = true,
   onRecenter,
@@ -439,8 +443,8 @@ export const VastuOthersView: React.FC<Props> = ({
   const isBestEntrance = useMemo(() => SUPREME_ENTRANCE_PADAS.includes(livePada.code), [livePada.code, SUPREME_ENTRANCE_PADAS]);
   const isSevereEntrance = useMemo(() => SEVERE_ENTRANCE_PADAS.includes(livePada.code), [livePada.code, SEVERE_ENTRANCE_PADAS]);
 
-  // Choghadiya Data
-  const choghadiya = useMemo(() => getChoghadiyaData(new Date()), []);
+  // Choghadiya Data (city-accurate when sunrise/sunset available)
+  const choghadiya = useMemo(() => getChoghadiyaData(new Date(), sunriseHour, sunsetHour), [sunriseHour, sunsetHour]);
 
   // Selected Rashi Info
   const selectedRashi = useMemo(() => {

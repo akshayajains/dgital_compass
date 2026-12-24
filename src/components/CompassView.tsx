@@ -16,6 +16,10 @@ import {
   Globe,
   Mountain,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  MessageSquare,
+  MoreHorizontal,
   MapPin,
   Navigation,
   Sun,
@@ -84,11 +88,20 @@ const PrivacyPromiseModal = React.lazy(() => import('@/components/common/Privacy
 const WidgetGuideModal = React.lazy(() => import('@/components/common/WidgetGuideModal').then(m => ({ default: m.WidgetGuideModal })));
 const SavedBearingsModal = React.lazy(() => import('@/components/compass/SavedBearingsModal').then(m => ({ default: m.SavedBearingsModal })));
 const SolarVerifyModal = React.lazy(() => import('@/components/compass/SolarVerifyModal').then(m => ({ default: m.SolarVerifyModal })));
+const OnboardingModal = React.lazy(() => import('@/components/onboarding/OnboardingModal').then(m => ({ default: m.OnboardingModal })));
 import type { SavedBearing } from '@/components/compass/SavedBearingsModal';
 import { DailyMuhuratCard } from '@/components/compass/DailyMuhuratCard';
 import type { WeatherData } from '@/components/compass/WeatherModal';
 
 const STYLE_STORAGE_KEY = 'com.spiritual.compass.app_style';
+const VASTU_ZONES_16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'] as const;
+const QUICK_VASTU_ROOMS: { id: 'entrance' | 'pooja' | 'kitchen' | 'bedroom' | 'locker'; hi: string; en: string; good: string[]; bad: string[] }[] = [
+  { id: 'entrance', hi: 'मुख्य द्वार', en: 'Door', good: ['N', 'NNE', 'NE', 'ENE', 'E', 'W', 'WNW', 'NNW'], bad: ['S', 'SSW', 'SW', 'WSW', 'SE', 'SSE', 'ESE'] },
+  { id: 'pooja', hi: 'पूजा घर', en: 'Pooja', good: ['NE', 'NNE', 'ENE', 'E', 'N', 'W'], bad: ['S', 'SSW', 'SW', 'SE', 'SSE', 'WNW'] },
+  { id: 'kitchen', hi: 'रसोई', en: 'Kitchen', good: ['SE', 'SSE', 'NW'], bad: ['NE', 'NNE', 'SW', 'SSW', 'N'] },
+  { id: 'bedroom', hi: 'बेडरूम', en: 'Bedroom', good: ['SW', 'S', 'W', 'WSW'], bad: ['NE', 'SE', 'SSW', 'ESE', 'WNW'] },
+  { id: 'locker', hi: 'तिजोरी', en: 'Locker', good: ['N', 'NNE', 'SW', 'W'], bad: ['SSW', 'SE', 'ESE', 'WNW'] }
+];
 const CARDINAL_SNAP_ANGLES = [0, 90, 180, 270];
 
 // DMS coordinate conversion helper
@@ -144,6 +157,19 @@ export const CompassView = () => {
       return false;
     }
   });
+  const [showTelemetryDetails, setShowTelemetryDetails] = useState<boolean>(false);
+  const [showMoreTools, setShowMoreTools] = useState<boolean>(false);
+  const [showBackAzimuth, setShowBackAzimuth] = useState<boolean>(false);
+  const [isScrolledDown, setIsScrolledDown] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const scrolled = window.scrollY > 360;
+      setIsScrolledDown(prev => (prev === scrolled ? prev : scrolled));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [smoothingMode, setSmoothingMode] = useState<'fast' | 'balanced' | 'steady'>(() => {
     try {
       return (localStorage.getItem('com.spiritual.compass.smoothing_mode') as any) || 'balanced';
@@ -164,10 +190,18 @@ export const CompassView = () => {
     return null;
   });
   const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
+  const [reviewModalMode, setReviewModalMode] = useState<'rate' | 'feedback'>('rate');
   const [showOfflinePrivacyModal, setShowOfflinePrivacyModal] = useState<boolean>(false);
   const [showWidgetGuideModal, setShowWidgetGuideModal] = useState<boolean>(false);
   const [showSavedBearingsModal, setShowSavedBearingsModal] = useState<boolean>(false);
   const [showSolarVerifyModal, setShowSolarVerifyModal] = useState<boolean>(false);
+  const [showOnboardingModal, setShowOnboardingModal] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('com.spiritual.compass.onboarding_completed') !== 'true';
+    } catch {
+      return false;
+    }
+  });
   const [savedBearings, setSavedBearings] = useState<SavedBearing[]>(() => {
     try {
       const raw = localStorage.getItem('com.spiritual.compass.saved_bearings');
@@ -693,11 +727,20 @@ export const CompassView = () => {
   const lastWeatherFetchTimeRef = useRef<number>(0);
   const lastWeatherGridRef = useRef<string>('');
 
-  // Live clock tick so the sun position and solar countdown stay fresh (updates every 30s)
+  // Live clock tick so the sun/moon position and solar countdown stay fresh (pauses when backgrounded)
   const [nowTick, setNowTick] = useState<number>(Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNowTick(Date.now()), 30000);
-    return () => window.clearInterval(id);
+    const id = window.setInterval(() => {
+      if (!document.hidden) setNowTick(Date.now());
+    }, 30000);
+    const onVisChange = () => {
+      if (!document.hidden) setNowTick(Date.now());
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisChange);
+    };
   }, []);
 
   // Magnetic declination — offline WMM calculation with optional manual user override
@@ -839,42 +882,51 @@ export const CompassView = () => {
     }
   }, [location, nowTick]);
 
+  const moonPos = useMemo(() => {
+    if (!location) return null;
+    try {
+      const pos = SunCalc.getMoonPosition(new Date(), location.latitude, location.longitude);
+      if (pos.altitude < -0.02) return null;
+      return (pos.azimuth * 180 / Math.PI) + 180;
+    } catch {
+      return null;
+    }
+  }, [location, nowTick]);
+
   const applySmoothedHeading = (rawHeading: number) => {
     const compassHeading = ((rawHeading % 360) + 360) % 360;
     const targetRad = compassHeading * (Math.PI / 180);
     const targetVec = { x: Math.sin(targetRad), y: Math.cos(targetRad) };
 
-    if (!smoothedVectorRef.current) {
+    if (!smoothedVectorRef.current || smoothingMode === 'fast') {
       smoothedVectorRef.current = targetVec;
-      setHeading(compassHeading);
-    } else {
-      const prevHeading = ((Math.atan2(smoothedVectorRef.current.x, smoothedVectorRef.current.y) * (180 / Math.PI)) + 360) % 360;
-      const deltaDeg = Math.abs(((compassHeading - prevHeading + 540) % 360) - 180);
-
-      // Deadband & smoothing filter factor based on user's smoothingMode
-      const deadband = smoothingMode === 'fast' ? 0.15 : smoothingMode === 'steady' ? 0.80 : 0.45;
-      if (deltaDeg >= deadband) {
-        // Fluid factor: fast (0.65), balanced (0.16-0.45), steady (0.08-0.20)
-        const factor = smoothingMode === 'fast'
-          ? 0.65
-          : smoothingMode === 'steady'
-          ? Math.min(0.20, Math.max(0.08, deltaDeg * 0.02))
-          : Math.min(0.45, Math.max(0.16, deltaDeg * 0.05));
-
-        let nx = smoothedVectorRef.current.x + (targetVec.x - smoothedVectorRef.current.x) * factor;
-        let ny = smoothedVectorRef.current.y + (targetVec.y - smoothedVectorRef.current.y) * factor;
-        const len = Math.hypot(nx, ny);
-        if (len > 1e-6) {
-          nx /= len;
-          ny /= len;
-        }
-        smoothedVectorRef.current = { x: nx, y: ny };
-
-        const smoothedRad = Math.atan2(nx, ny);
-        const finalHeading = (smoothedRad * (180 / Math.PI) + 360) % 360;
-        setHeading(finalHeading);
-      }
+      const roundedFast = Math.round(compassHeading) % 360;
+      setHeading(prev => (prev !== null && Math.round(prev) % 360 === roundedFast ? prev : compassHeading));
+      return;
     }
+
+    const prevHeading = ((Math.atan2(smoothedVectorRef.current.x, smoothedVectorRef.current.y) * (180 / Math.PI)) + 360) % 360;
+    const deltaDeg = Math.abs(((compassHeading - prevHeading + 540) % 360) - 180);
+
+    if (deltaDeg < 0.05) return;
+
+    const factor = smoothingMode === 'steady'
+      ? Math.min(0.32, Math.max(0.14, deltaDeg * 0.03))
+      : Math.min(0.55, Math.max(0.25, deltaDeg * 0.06));
+
+    let nx = smoothedVectorRef.current.x + (targetVec.x - smoothedVectorRef.current.x) * factor;
+    let ny = smoothedVectorRef.current.y + (targetVec.y - smoothedVectorRef.current.y) * factor;
+    const len = Math.hypot(nx, ny);
+    if (len > 1e-6) {
+      nx /= len;
+      ny /= len;
+    }
+    smoothedVectorRef.current = { x: nx, y: ny };
+
+    const smoothedRad = Math.atan2(nx, ny);
+    const finalHeading = (smoothedRad * (180 / Math.PI) + 360) % 360;
+    const roundedFinal = Math.round(finalHeading) % 360;
+    setHeading(prev => (prev !== null && Math.round(prev) % 360 === roundedFinal ? prev : finalHeading));
   };
 
   // Native Android Hardware Sensor Fusion Callback (from MainActivity.java SensorManager)
@@ -892,30 +944,40 @@ export const CompassView = () => {
       applySmoothedHeading(nativeHeading);
     }
 
+    const needsFineTilt = mainTab === 'level' || showCalibrationModal;
     if (!isNaN(nativePitch)) {
       smoothedPitchRef.current += (nativePitch - smoothedPitchRef.current) * 0.28;
-      const nextPitch = Math.abs(smoothedPitchRef.current) < 0.05 ? 0 : Math.round(smoothedPitchRef.current * 10) / 10;
+      const nextPitch = Math.abs(smoothedPitchRef.current) < 0.05
+        ? 0
+        : needsFineTilt
+          ? Math.round(smoothedPitchRef.current * 10) / 10
+          : Math.round(smoothedPitchRef.current * 2) / 2;
       setPitch(prev => (prev === nextPitch ? prev : nextPitch));
     }
 
     if (!isNaN(nativeRoll)) {
       smoothedRollRef.current += (nativeRoll - smoothedRollRef.current) * 0.28;
-      const nextRoll = Math.abs(smoothedRollRef.current) < 0.05 ? 0 : Math.round(smoothedRollRef.current * 10) / 10;
+      const nextRoll = Math.abs(smoothedRollRef.current) < 0.05
+        ? 0
+        : needsFineTilt
+          ? Math.round(smoothedRollRef.current * 10) / 10
+          : Math.round(smoothedRollRef.current * 2) / 2;
       setRoll(prev => (prev === nextRoll ? prev : nextRoll));
     }
 
     if (nativeFlux > 0) {
       const roundedFlux = Math.round(nativeFlux);
-      setMagneticFlux(roundedFlux);
+      setMagneticFlux(prev => (prev === roundedFlux ? prev : roundedFlux));
       const isAnomalousFlux = roundedFlux > 75 || roundedFlux < 20;
       const isLowAccuracy = nativeAcc >= 0 && nativeAcc <= 1; // SENSOR_STATUS_UNRELIABLE (0) or LOW (1)
-      setIsMagneticInterference(isAnomalousFlux || isLowAccuracy);
+      const nextInterference = isAnomalousFlux || isLowAccuracy;
+      setIsMagneticInterference(prev => (prev === nextInterference ? prev : nextInterference));
     }
 
     // Map Android SensorManager accuracy (3=HIGH, 2=MEDIUM, 1=LOW, 0=UNRELIABLE) to degree uncertainty
     if (nativeAcc >= 0) {
       const mappedAcc = nativeAcc === 3 ? 5 : nativeAcc === 2 ? 15 : 35;
-      setCompassAccuracy(mappedAcc);
+      setCompassAccuracy(prev => (prev === mappedAcc ? prev : mappedAcc));
     }
   };
   handleNativeCompassRef.current = handleNativeCompass;
@@ -1134,8 +1196,12 @@ export const CompassView = () => {
       const easeFactor = 0.16;
       const next = current + diff * easeFactor;
       smoothHeadingRef.current = next;
-      const rounded = Math.round(next * 10) / 10;
-      setSmoothHeading(prev => (prev === rounded ? prev : rounded));
+      // Drive dial GPU rotation directly at 60fps without re-rendering CompassView on fractional degrees
+      if (dialRef.current) {
+        dialRef.current.style.transform = `translate3d(0, 0, 0) rotate(${-next}deg)`;
+      }
+      const intRounded = Math.round(next);
+      setSmoothHeading(prev => (prev === intRounded ? prev : intRounded));
 
       // Track 5° crossing for mechanical watchmaker tick sound (only on deliberate turning, diff > 1.2°)
       const norm = ((next % 360) + 360) % 360;
@@ -1219,6 +1285,41 @@ export const CompassView = () => {
     if (targetHeading === null) return 0;
     return ((renderedHeading - targetHeading + 540) % 360) - 180;
   }, [renderedHeading, targetHeading]);
+
+  const handleSatelliteModeChange = useCallback((m: 'satellite' | 'telescope' | 'map' | 'standard') => {
+    setSatelliteMode(m);
+  }, []);
+
+  const handleOpenLevel = useCallback(() => {
+    setMainTab('level');
+    triggerHapticFeedback();
+  }, [triggerHapticFeedback]);
+
+  const handleOpenSatelliteAR = useCallback(() => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => {
+        try { t.stop(); } catch {}
+      });
+      mediaStreamRef.current = null;
+      setIsFlashlightOn(false);
+    }
+    setSatelliteMode('telescope');
+    triggerHapticFeedback();
+  }, [triggerHapticFeedback]);
+
+  const handleOpenSatelliteMap = useCallback(() => {
+    setSatelliteMode('map');
+    triggerHapticFeedback();
+  }, [triggerHapticFeedback]);
+
+  const handleVastuHaptic = useCallback(() => {
+    triggerHapticFeedback(ImpactStyle.Light);
+  }, [triggerHapticFeedback]);
+
+  const handleToggleHeadingLock = useCallback(() => {
+    setIsHeadingLocked(prev => !prev);
+    triggerHapticFeedback(ImpactStyle.Medium);
+  }, [triggerHapticFeedback]);
 
   const isOnCourse = useMemo(() => {
     return targetHeading !== null && Math.abs(courseDeviation) <= 3;
@@ -1469,22 +1570,40 @@ export const CompassView = () => {
             </h1>
           </div>
 
-          {/* Line 1 Right: Settings only */}
-          <button
-            onClick={() => {
-              setShowSettings(true);
-              triggerHapticFeedback();
-            }}
-            className={cn(
-              "p-1 rounded-lg active:scale-95 transition-all shadow-sm border",
-              palette.headerBtnBg,
-              palette.headerBtnBorder,
-              palette.headerBtnText
-            )}
-            title={t.settings}
-          >
-            <Settings className={cn("w-3.5 h-3.5", palette.headerBtnIcon)} />
-          </button>
+          {/* Line 1 Right: Subtle Offline Privacy Shield + Settings */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => {
+                setShowOfflinePrivacyModal(true);
+                triggerHapticFeedback(ImpactStyle.Light);
+              }}
+              className={cn(
+                "p-1 rounded-lg active:scale-95 transition-all shadow-sm border",
+                palette.headerBtnBg,
+                palette.headerBtnBorder,
+                "text-emerald-500"
+              )}
+              title={language === 'hi' ? '100% ऑफ़लाइन व पूर्ण सुरक्षित' : '100% Offline & Private Promise'}
+              aria-label="100% Offline & Private Promise"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => {
+                setShowSettings(true);
+                triggerHapticFeedback();
+              }}
+              className={cn(
+                "p-1 rounded-lg active:scale-95 transition-all shadow-sm border",
+                palette.headerBtnBg,
+                palette.headerBtnBorder,
+                palette.headerBtnText
+              )}
+              title={t.settings}
+            >
+              <Settings className={cn("w-3.5 h-3.5", palette.headerBtnIcon)} />
+            </button>
+          </div>
         </div>
         {/* Line 2: Subtitle + All Tools */}
         <div className="w-full flex items-center justify-between">
@@ -1570,7 +1689,7 @@ export const CompassView = () => {
           </div>
 
           {/* Horizontal Theme Pill Chips */}
-          <div 
+          <div
             className="w-full max-w-xl flex items-center gap-2 mb-1.5 overflow-x-auto no-scrollbar py-1.5 px-2 touch-pan-x overscroll-contain"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
@@ -1606,7 +1725,7 @@ export const CompassView = () => {
             ))}
           </div>
 
-          {/* Variant Color Swatches — shown below grouped themes (iOS Compass / Color Palette) */}
+          {/* Variant Color Swatches — shown below theme trigger when active style has color variants */}
           {(() => {
             const activeStyle = COMPASS_STYLES.find(s => s.id === selectedStyle);
             if (!activeStyle?.variants || activeStyle.variants.length === 0) return null;
@@ -1682,26 +1801,10 @@ export const CompassView = () => {
                   theme={palette.isLight ? "light" : "dark"}
                   magneticField={magneticFlux ?? 66}
                   mode={satelliteMode}
-                  onModeChange={(m) => setSatelliteMode(m)}
-                  onOpenLevel={() => {
-                    setMainTab('level');
-                    triggerHapticFeedback();
-                  }}
-                  onOpenAR={() => {
-                    if (mediaStreamRef.current) {
-                      mediaStreamRef.current.getTracks().forEach((t) => {
-                        try { t.stop(); } catch {}
-                      });
-                      mediaStreamRef.current = null;
-                      setIsFlashlightOn(false);
-                    }
-                    setSatelliteMode('telescope');
-                    triggerHapticFeedback();
-                  }}
-                  onOpenMap={() => {
-                    setSatelliteMode('map');
-                    triggerHapticFeedback();
-                  }}
+                  onModeChange={handleSatelliteModeChange}
+                  onOpenLevel={handleOpenLevel}
+                  onOpenAR={handleOpenSatelliteAR}
+                  onOpenMap={handleOpenSatelliteMap}
                 />
               </React.Suspense>
             )
@@ -1712,6 +1815,7 @@ export const CompassView = () => {
               language={language}
               displayHeading={renderedHeading}
               sunPos={sunPos}
+              moonPos={moonPos}
               isQiblaMode={isQiblaMode}
               qiblaBearing={qiblaBearing}
               qiblaDistanceKm={qiblaDistanceKm}
@@ -1737,19 +1841,11 @@ export const CompassView = () => {
           )}
           </div>
 
-          {/* 1-Tap Vastu Room Quick-Check Strip (Live 16-Zone Verdict without switching tabs) */}
-          {vastuGridEnabled && (() => {
-            const zones16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+          {/* 1-Tap Vastu Room Quick-Check Strip (Shown in Pro Mode or when Vastu panel is open) */}
+          {vastuGridEnabled && (!isSimpleMode || showVastuPanel) && (() => {
             const deg = roundedHeading ?? 0;
-            const zone16 = zones16[Math.floor((((deg % 360) + 360) % 360 + 11.25) / 22.5) % 16];
-            const rooms: { id: 'entrance' | 'pooja' | 'kitchen' | 'bedroom' | 'locker'; hi: string; en: string; good: string[]; bad: string[] }[] = [
-              { id: 'entrance', hi: 'मुख्य द्वार', en: 'Door', good: ['N', 'NNE', 'NE', 'ENE', 'E', 'W', 'WNW', 'NNW'], bad: ['S', 'SSW', 'SW', 'WSW', 'SE', 'SSE', 'ESE'] },
-              { id: 'pooja', hi: 'पूजा घर', en: 'Pooja', good: ['NE', 'NNE', 'ENE', 'E', 'N', 'W'], bad: ['S', 'SSW', 'SW', 'SE', 'SSE', 'WNW'] },
-              { id: 'kitchen', hi: 'रसोई', en: 'Kitchen', good: ['SE', 'SSE', 'NW'], bad: ['NE', 'NNE', 'SW', 'SSW', 'N'] },
-              { id: 'bedroom', hi: 'बेडरूम', en: 'Bedroom', good: ['SW', 'S', 'W', 'WSW'], bad: ['NE', 'SE', 'SSW', 'ESE', 'WNW'] },
-              { id: 'locker', hi: 'तिजोरी', en: 'Locker', good: ['N', 'NNE', 'SW', 'W'], bad: ['SSW', 'SE', 'ESE', 'WNW'] }
-            ];
-            const activeRoom = rooms.find(r => r.id === quickVastuRoom) || rooms[0];
+            const zone16 = VASTU_ZONES_16[Math.floor((((deg % 360) + 360) % 360 + 11.25) / 22.5) % 16];
+            const activeRoom = QUICK_VASTU_ROOMS.find(r => r.id === quickVastuRoom) || QUICK_VASTU_ROOMS[0];
             const isGood = activeRoom.good.includes(zone16);
             const isBad = activeRoom.bad.includes(zone16);
 
@@ -1761,7 +1857,7 @@ export const CompassView = () => {
               )}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-                    {rooms.map(r => (
+                    {QUICK_VASTU_ROOMS.map(r => (
                       <button
                         key={r.id}
                         onClick={() => { setQuickVastuRoom(r.id); triggerHapticFeedback(ImpactStyle.Light); }}
@@ -1820,200 +1916,216 @@ export const CompassView = () => {
             palette.appText
           )}>
             
-            {/* Top Quick Actions Row: Unified Single-Row Shortcuts */}
-            <div className="w-full flex items-center justify-between gap-1.5">
-              {/* Primary Tools: Torch, Awake, Sound, Qibla, Hold, Target, Saved, Share */}
-              <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-                {/* 1. Flashlight Torch */}
-                <button
-                  onClick={toggleFlashlight}
-                  className={cn(
-                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
-                    isFlashlightOn 
-                      ? "bg-emerald-500 text-white border-emerald-400 shadow-[0_0_12px_#10b981]" 
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={t.torch}
-                >
-                  <FlashlightIcon className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !isFlashlightOn && palette.headerBtnIcon)} />
-                </button>
+            {/* Top Quick Actions Row: 4 Primary Actions + More Tools + Simple/Pro Toggle */}
+            <div className="w-full flex flex-col gap-1.5">
+              <div className="w-full flex items-center justify-between gap-1.5">
+                {/* Primary 4 Tools: Hold, Target, Saved, Share + More Tools */}
+                <div className="flex items-center gap-1.5 py-0.5">
+                  {/* 1. Lock / Freeze Heading */}
+                  <button
+                    onClick={() => {
+                      const next = !isHeadingLocked;
+                      setIsHeadingLocked(next);
+                      triggerHapticFeedback(ImpactStyle.Medium);
+                      toast.info(
+                        next
+                          ? (language === 'hi' ? `❄ रीडिंग लॉक: ${roundedHeading ?? 0}° पर स्थिर` : `❄ Frozen at ${roundedHeading ?? 0}°`)
+                          : (language === 'hi' ? 'लाइव कंपास चालू' : 'Live Resumed')
+                      );
+                    }}
+                    className={cn(
+                      "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
+                      isHeadingLocked
+                        ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_#f59e0b]"
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                    )}
+                    title={language === 'hi' ? 'रीडिंग होल्ड / लॉक करें' : 'Hold / Freeze Heading'}
+                  >
+                    {isHeadingLocked ? <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" /> : <Unlock className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", palette.headerBtnIcon)} />}
+                  </button>
 
-                {/* 2. Always On / Keep Screen Awake */}
-                <button
-                  onClick={() => {
-                    const next = !keepAwake;
-                    setKeepAwake(next);
-                    try { localStorage.setItem('com.spiritual.compass.app_keep_awake', next.toString()); } catch {}
-                    triggerHapticFeedback(ImpactStyle.Light);
-                    if (next) {
-                      toast.success(language === 'hi' ? 'स्क्रीन हमेशा चालू: सक्रिय (स्क्रीन बंद नहीं होगी)' : 'Always On Display: Screen will stay awake');
-                    } else {
-                      toast.info(language === 'hi' ? 'स्क्रीन हमेशा चालू: बंद (सामान्य स्क्रीन टाइमआउट)' : 'Always On Display: Screen will sleep normally');
-                    }
-                  }}
-                  className={cn(
-                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border shrink-0",
-                    keepAwake
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.55)]"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'स्क्रीन हमेशा चालू रखें' : 'Always On (Keep Screen Awake)'}
-                >
-                  <SunMedium className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !keepAwake && palette.headerBtnIcon)} />
-                </button>
+                  {/* 2. Target Course */}
+                  <button
+                    onClick={() => {
+                      if (targetHeading !== null) {
+                        setTargetHeading(null);
+                        toast.info(language === 'hi' ? 'लक्ष्य हटाया गया' : 'Target Cleared');
+                      } else {
+                        const tgt = Math.round(renderedHeading);
+                        setTargetHeading(tgt);
+                        toast.success(language === 'hi' ? `लक्ष्य ${tgt}° पर सेट` : `Target ${tgt}° Locked`);
+                      }
+                      triggerHapticFeedback(ImpactStyle.Medium);
+                    }}
+                    className={cn(
+                      "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
+                      targetHeading !== null
+                        ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_#f59e0b]"
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                    )}
+                    title={language === 'hi' ? 'लक्ष्य (Target Course)' : 'Set Target Course'}
+                  >
+                    <Target className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", targetHeading === null && palette.headerBtnIcon)} />
+                  </button>
 
-                {/* 3. Sound Effects On/Off Quick-Toggle */}
-                <button
-                  onClick={() => {
-                    const next = !soundEnabled;
-                    soundEnabledRef.current = next;
-                    setSoundEnabled(next);
-                    try { localStorage.setItem('com.spiritual.compass.app_sound', next.toString()); } catch {}
-                    triggerHapticFeedback(ImpactStyle.Light);
-                    if (next) {
-                      playBellSound('bell', true);
-                      toast.success(language === 'hi' ? 'ध्वनि प्रभाव: चालू' : 'Sound Effects: ON');
-                    } else {
-                      toast.info(language === 'hi' ? 'ध्वनि प्रभाव: म्यूट' : 'Sound Effects: Muted');
-                    }
-                  }}
-                  className={cn(
-                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border shrink-0",
-                    soundEnabled
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.55)]"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={soundEnabled ? (language === 'hi' ? 'ध्वनि बंद करें' : 'Mute Sound') : (language === 'hi' ? 'ध्वनि चालू करें' : 'Enable Sound')}
-                >
-                  {soundEnabled ? (
-                    <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-950 stroke-[2.5]" />
-                  ) : (
-                    <VolumeX className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", palette.headerBtnIcon)} />
-                  )}
-                </button>
+                  {/* 3. Saved Bearings */}
+                  <button
+                    onClick={() => {
+                      setShowSavedBearingsModal(true);
+                      triggerHapticFeedback(ImpactStyle.Light);
+                    }}
+                    className={cn(
+                      "relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
+                      savedBearings.length > 0
+                        ? (palette.isLight ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-amber-500/20 border-amber-500/40 text-amber-300")
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                    )}
+                    title={language === 'hi' ? 'सहेजें (Saved Bearings)' : 'Saved Bearings & Landmarks'}
+                  >
+                    <Bookmark className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", savedBearings.length === 0 && palette.headerBtnIcon)} />
+                    {savedBearings.length > 0 && (
+                      <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-stone-950 text-[8.5px] font-black flex items-center justify-center shadow">
+                        {savedBearings.length}
+                      </span>
+                    )}
+                  </button>
 
-                {/* 4. Qibla Toggle */}
-                <button
-                  onClick={() => {
-                    setIsQiblaMode(!isQiblaMode);
-                    triggerHapticFeedback(ImpactStyle.Light);
-                    toast.info(isQiblaMode ? (language === 'hi' ? 'किबला मोड बंद' : 'Qibla Off') : (language === 'hi' ? `किबला ${qiblaBearing}° पर सक्रिय` : `Qibla at ${qiblaBearing}°`));
-                  }}
-                  className={cn(
-                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-200 border shrink-0",
-                    isQiblaMode
-                      ? "bg-emerald-500 text-white border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.55)]"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'किबला दिशा' : 'Qibla Direction'}
-                >
-                  <Navigation className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !isQiblaMode && palette.headerBtnIcon)} />
-                </button>
+                  {/* 4. WhatsApp / Direct Share */}
+                  <button
+                    onClick={handleWhatsAppShareDirection}
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm shrink-0"
+                    title={language === 'hi' ? 'दिशा व वास्तु शेयर करें' : 'Share Direction & Vastu'}
+                  >
+                    <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                  </button>
 
-                {/* 5. Lock / Freeze Heading */}
-                <button
-                  onClick={() => {
-                    const next = !isHeadingLocked;
-                    setIsHeadingLocked(next);
-                    triggerHapticFeedback(ImpactStyle.Medium);
-                    toast.info(
-                      next
-                        ? (language === 'hi' ? `❄ रीडिंग लॉक: ${roundedHeading ?? 0}° पर स्थिर` : `❄ Frozen at ${roundedHeading ?? 0}°`)
-                        : (language === 'hi' ? 'लाइव कंपास चालू' : 'Live Resumed')
-                    );
-                  }}
-                  className={cn(
-                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
-                    isHeadingLocked
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_#f59e0b]"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'रीडिंग होल्ड / लॉक करें' : 'Hold / Freeze Heading'}
-                >
-                  {isHeadingLocked ? <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" /> : <Unlock className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", palette.headerBtnIcon)} />}
-                </button>
+                  {/* 5. + Tools Toggle (Torch, Awake, Sound, Qibla) */}
+                  <button
+                    onClick={() => {
+                      setShowMoreTools(prev => !prev);
+                      triggerHapticFeedback(ImpactStyle.Light);
+                    }}
+                    className={cn(
+                      "h-8 sm:h-9 px-2 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 shrink-0 text-[10.5px] font-black uppercase tracking-wider",
+                      showMoreTools || isFlashlightOn || isQiblaMode
+                        ? (palette.isLight ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-amber-500/20 border-amber-500/40 text-amber-300")
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
+                    )}
+                    title={language === 'hi' ? 'अन्य टूल्स (टॉर्च, ध्वनि, किबला)' : 'More Tools (Torch, Awake, Sound, Qibla)'}
+                  >
+                    <MoreHorizontal className="w-3.5 h-3.5 shrink-0" />
+                    <span>{language === 'hi' ? 'टूल्स' : 'Tools'}</span>
+                  </button>
+                </div>
 
-                {/* 6. Target Course */}
-                <button
-                  onClick={() => {
-                    if (targetHeading !== null) {
-                      setTargetHeading(null);
-                      toast.info(language === 'hi' ? 'लक्ष्य हटाया गया' : 'Target Cleared');
-                    } else {
-                      const tgt = Math.round(renderedHeading);
-                      setTargetHeading(tgt);
-                      toast.success(language === 'hi' ? `लक्ष्य ${tgt}° पर सेट` : `Target ${tgt}° Locked`);
-                    }
-                    triggerHapticFeedback(ImpactStyle.Medium);
-                  }}
-                  className={cn(
-                    "w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
-                    targetHeading !== null
-                      ? "bg-amber-500 text-stone-950 border-amber-400 shadow-[0_0_12px_#f59e0b]"
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'लक्ष्य (Target Course)' : 'Set Target Course'}
-                >
-                  <Target className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", targetHeading === null && palette.headerBtnIcon)} />
-                </button>
-
-                {/* 7. Saved Bearings */}
-                <button
-                  onClick={() => {
-                    setShowSavedBearingsModal(true);
-                    triggerHapticFeedback(ImpactStyle.Light);
-                  }}
-                  className={cn(
-                    "relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 shrink-0",
-                    savedBearings.length > 0
-                      ? (palette.isLight ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-amber-500/20 border-amber-500/40 text-amber-300")
-                      : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText, palette.actionBtnHover)
-                  )}
-                  title={language === 'hi' ? 'सहेजें (Saved Bearings)' : 'Saved Bearings & Landmarks'}
-                >
-                  <Bookmark className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", savedBearings.length === 0 && palette.headerBtnIcon)} />
-                  {savedBearings.length > 0 && (
-                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-stone-950 text-[8.5px] font-black flex items-center justify-center shadow">
-                      {savedBearings.length}
-                    </span>
-                  )}
-                </button>
-
-                {/* 8. WhatsApp / Direct Share */}
-                <button
-                  onClick={handleWhatsAppShareDirection}
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all duration-200 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm shrink-0"
-                  title={language === 'hi' ? 'दिशा व वास्तु शेयर करें' : 'Share Direction & Vastu'}
-                >
-                  <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
-                </button>
+                {/* Simple vs Pro Mode Toggle */}
+                <div className="flex items-center shrink-0">
+                  <button
+                    onClick={() => {
+                      const next = !isSimpleMode;
+                      setIsSimpleMode(next);
+                      try { localStorage.setItem('com.spiritual.compass.simple_mode', next.toString()); } catch {}
+                      triggerHapticFeedback(ImpactStyle.Light);
+                      toast.info(next ? (language === 'hi' ? '🌿 सरल दृश्य सक्रिय' : 'Simple View Active') : (language === 'hi' ? '🔬 विशेषज्ञ (Pro) दृश्य सक्रिय' : 'Expert Pro View Active'));
+                    }}
+                    className={cn(
+                      "h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 text-[11px] font-black uppercase tracking-wider",
+                      isSimpleMode
+                        ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
+                        : "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
+                    )}
+                    title={isSimpleMode ? (language === 'hi' ? 'विशेषज्ञ दृश्य पर स्विच करें' : 'Switch to Pro View') : (language === 'hi' ? 'सरल दृश्य पर स्विच करें' : 'Switch to Simple View')}
+                  >
+                    <span>{isSimpleMode ? (language === 'hi' ? 'सरल' : 'Simple') : (language === 'hi' ? 'प्रो' : 'Pro')}</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Simple vs Pro Mode Toggle */}
-              <div className="flex items-center shrink-0">
-                <button
-                  onClick={() => {
-                    const next = !isSimpleMode;
-                    setIsSimpleMode(next);
-                    try { localStorage.setItem('com.spiritual.compass.simple_mode', next.toString()); } catch {}
-                    triggerHapticFeedback(ImpactStyle.Light);
-                    toast.info(next ? (language === 'hi' ? '🌿 सरल दृश्य सक्रिय' : 'Simple View Active') : (language === 'hi' ? '🔬 विशेषज्ञ (Pro) दृश्य सक्रिय' : 'Expert Pro View Active'));
-                  }}
-                  className={cn(
-                    "h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border flex items-center gap-1 active:scale-95 transition-all duration-200 text-[11px] font-black uppercase tracking-wider",
-                    isSimpleMode
-                      ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
-                      : "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
-                  )}
-                  title={isSimpleMode ? (language === 'hi' ? 'विशेषज्ञ दृश्य पर स्विच करें' : 'Switch to Pro View') : (language === 'hi' ? 'सरल दृश्य पर स्विच करें' : 'Switch to Simple View')}
-                >
-                  <span>{isSimpleMode ? (language === 'hi' ? 'सरल' : 'Simple') : (language === 'hi' ? 'प्रो' : 'Pro')}</span>
-                </button>
-              </div>
+              {/* Expandable Secondary Utility Tools Tray */}
+              {showMoreTools && (
+                <div className={cn(
+                  "w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-2xl border animate-in fade-in",
+                  palette.isLight ? "bg-[#FAF3E8]/90 border-[#C9A67E]/60" : "bg-black/30 border-white/10"
+                )}>
+                  {/* Flashlight Torch */}
+                  <button
+                    onClick={toggleFlashlight}
+                    className={cn(
+                      "flex-1 py-1.5 px-2 rounded-xl border flex items-center justify-center gap-1.5 text-[10.5px] font-black uppercase active:scale-95 transition-all",
+                      isFlashlightOn
+                        ? "bg-emerald-500 text-white border-emerald-400"
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText)
+                    )}
+                  >
+                    <FlashlightIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{language === 'hi' ? 'टॉर्च' : 'Torch'}</span>
+                  </button>
+
+                  {/* Always On / Keep Screen Awake */}
+                  <button
+                    onClick={() => {
+                      const next = !keepAwake;
+                      setKeepAwake(next);
+                      try { localStorage.setItem('com.spiritual.compass.app_keep_awake', next.toString()); } catch {}
+                      triggerHapticFeedback(ImpactStyle.Light);
+                      toast.info(next ? (language === 'hi' ? 'स्क्रीन हमेशा चालू' : 'Screen Always On') : (language === 'hi' ? 'सामान्य टाइमआउट' : 'Normal Screen Timeout'));
+                    }}
+                    className={cn(
+                      "flex-1 py-1.5 px-2 rounded-xl border flex items-center justify-center gap-1.5 text-[10.5px] font-black uppercase active:scale-95 transition-all",
+                      keepAwake
+                        ? "bg-amber-500 text-stone-950 border-amber-400"
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText)
+                    )}
+                  >
+                    <SunMedium className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{language === 'hi' ? 'जाग्रत' : 'Awake'}</span>
+                  </button>
+
+                  {/* Sound Effects */}
+                  <button
+                    onClick={() => {
+                      const next = !soundEnabled;
+                      soundEnabledRef.current = next;
+                      setSoundEnabled(next);
+                      try { localStorage.setItem('com.spiritual.compass.app_sound', next.toString()); } catch {}
+                      triggerHapticFeedback(ImpactStyle.Light);
+                      if (next) playBellSound('bell', true);
+                    }}
+                    className={cn(
+                      "flex-1 py-1.5 px-2 rounded-xl border flex items-center justify-center gap-1.5 text-[10.5px] font-black uppercase active:scale-95 transition-all",
+                      soundEnabled
+                        ? "bg-amber-500 text-stone-950 border-amber-400"
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText)
+                    )}
+                  >
+                    {soundEnabled ? <Volume2 className="w-3.5 h-3.5 shrink-0" /> : <VolumeX className="w-3.5 h-3.5 shrink-0" />}
+                    <span className="truncate">{language === 'hi' ? 'ध्वनि' : 'Sound'}</span>
+                  </button>
+
+                  {/* Qibla Mode */}
+                  <button
+                    onClick={() => {
+                      setIsQiblaMode(!isQiblaMode);
+                      triggerHapticFeedback(ImpactStyle.Light);
+                      toast.info(isQiblaMode ? (language === 'hi' ? 'किबला बंद' : 'Qibla Off') : (language === 'hi' ? `किबला ${qiblaBearing}°` : `Qibla ${qiblaBearing}°`));
+                    }}
+                    className={cn(
+                      "flex-1 py-1.5 px-2 rounded-xl border flex items-center justify-center gap-1.5 text-[10.5px] font-black uppercase active:scale-95 transition-all",
+                      isQiblaMode
+                        ? "bg-emerald-500 text-white border-emerald-400"
+                        : cn(palette.actionBtnBg, palette.actionBtnBorder, palette.actionBtnText)
+                    )}
+                  >
+                    <Navigation className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{language === 'hi' ? 'किबला' : 'Qibla'}</span>
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* Lucky Direction Pill + 1-Tap Solar Verification */}
-            <div className="w-full flex items-center gap-1.5 my-0.5">
+            {/* Lucky Direction Pill + 1-Tap Solar Verification (Pro Mode or Vastu Panel) */}
+            {(!isSimpleMode || showVastuPanel) && (
+              <div className="w-full flex items-center gap-1.5 my-0.5">
               <button
                 onClick={() => {
                   triggerHapticFeedback(ImpactStyle.Light);
@@ -2056,6 +2168,7 @@ export const CompassView = () => {
                 <span>{language === 'hi' ? 'सूर्य जांच' : 'Sun Check'}</span>
               </button>
             </div>
+            )}
 
             {/* Center Heading Readout */}
             {selectedStyle === 'vedic_mandala' ? (
@@ -2163,25 +2276,45 @@ export const CompassView = () => {
 
                 return (
                   <div className={cn("w-full px-4 py-3 rounded-2xl border flex flex-col gap-2 shadow-md my-0.5", palette.telemetryCardBg, palette.telemetryCardBorder)}>
-                    {/* Line 1: Angle + Direction Name on Left, Vastu Element Badge ONLY on Right */}
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-baseline gap-2.5 min-w-0">
+                    {/* Line 1: Angle + Direction Name on Left, Back-Azimuth + Vastu Element Badge on Right */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-baseline gap-2 min-w-0">
                         <span className={cn("text-3xl sm:text-4xl font-black font-serif leading-none animate-heading-glow shrink-0", palette.headingText)}>
-                          {roundedHeading ?? 0}°
+                          {showBackAzimuth ? ((roundedHeading ?? 0) + 180) % 360 : (roundedHeading ?? 0)}°
                         </span>
                         <span className={cn("text-base sm:text-lg font-black font-serif leading-none tracking-wide whitespace-nowrap truncate", palette.dirText)}>
                           {dirName} ({vastuInfo.code})
                         </span>
                       </div>
 
-                      {/* Element Badge */}
-                      <span className={cn(
-                        "text-[11.5px] sm:text-[13px] font-bold px-3 py-1.5 rounded-full border flex items-center gap-1.5 shrink-0 leading-none shadow-sm",
-                        palette.elementBadge
-                      )}>
-                        <span>{vastuInfo.element === 'Fire' ? '🔥' : vastuInfo.element === 'Water' ? '💧' : vastuInfo.element === 'Air' ? '💨' : vastuInfo.element === 'Earth' ? '🌍' : '✨'}</span>
-                        <span>{language === 'hi' ? vastuInfo.element : vastuInfo.element}</span>
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {/* 1-Tap Back-Azimuth (180° Reverse Bearing) Toggle */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowBackAzimuth(prev => !prev);
+                            triggerHapticFeedback(ImpactStyle.Light);
+                          }}
+                          className={cn(
+                            "px-2 py-1 rounded-full border text-[10.5px] font-mono font-black transition-all active:scale-95",
+                            showBackAzimuth
+                              ? "bg-amber-500 text-stone-950 border-amber-400 shadow-xs"
+                              : (palette.isLight ? "bg-white/80 border-stone-300 text-stone-700" : "bg-white/5 border-white/15 text-stone-300")
+                          )}
+                          title={language === 'hi' ? '180° विपरीत दिशा (Back-Azimuth)' : 'Toggle 180° Back-Azimuth'}
+                        >
+                          ⇄ {((roundedHeading ?? 0) + 180) % 360}°
+                        </button>
+
+                        {/* Element Badge */}
+                        <span className={cn(
+                          "text-[11.5px] sm:text-[13px] font-bold px-3 py-1.5 rounded-full border flex items-center gap-1.5 shrink-0 leading-none shadow-sm",
+                          palette.elementBadge
+                        )}>
+                          <span>{vastuInfo.element === 'Fire' ? '🔥' : vastuInfo.element === 'Water' ? '💧' : vastuInfo.element === 'Air' ? '💨' : vastuInfo.element === 'Earth' ? '🌍' : '✨'}</span>
+                          <span>{language === 'hi' ? vastuInfo.element : vastuInfo.element}</span>
+                        </span>
+                      </div>
                     </div>
 
                     {/* Line 2: Sea Level (no icon) + μ Declination on Left (Shown in Pro Mode) */}
@@ -2314,219 +2447,229 @@ export const CompassView = () => {
               </div>
             )}
 
-            {/* GPS Location & Coordinates: 
-                Row 1 = City & State on Left, LIVE Status on Right
-                Row 2 = Dedicated Full-Width DMS Coordinates (Never truncates) with 1-Tap Copy
-                Row 3 = GPS Accuracy Badge on Left, COG / Speed readout on Right */}
+            {/* Compact Environment & GPS Summary Bar (Expands on tap) */}
             <div className={cn("w-full flex flex-col gap-2 text-sm pt-2 border-t", palette.pillBorder)}>
-              {/* Row 1: City & State + Live Badge */}
               <div className="w-full flex items-center justify-between gap-2 min-w-0">
                 <button
-                  onClick={copyCoordinates}
-                  className="flex items-center gap-1.5 min-w-0 text-left hover:opacity-80 transition-opacity"
-                  title={language === 'hi' ? 'स्थान व निर्देशांक कॉपी करें' : 'Tap to copy location'}
+                  onClick={() => {
+                    setShowTelemetryDetails(prev => !prev);
+                    triggerHapticFeedback(ImpactStyle.Light);
+                  }}
+                  className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left hover:opacity-85 transition-opacity"
+                  title={language === 'hi' ? 'स्थान, मौसम व सूर्य विवरण देखें' : 'Expand GPS, Solar & Weather details'}
                 >
-                  <Globe className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />
-                  <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider truncate", palette.gpsCityText)}>
-                    {location?.city
-                      ? `${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`
-                      : (language === 'hi' ? 'स्थान खोज रहे हैं…' : 'Locating…')}
-                  </span>
-                </button>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className={cn(
-                    "text-[11px] sm:text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border flex items-center gap-1.5 shrink-0 leading-none shadow-xs",
-                    isLocationLive
-                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                      : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/15 text-amber-300 border-amber-500/30")
-                  )}>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Globe className={cn("w-3.5 h-3.5 shrink-0", palette.headerBtnIcon)} />
+                    {location?.city ? (
+                      <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider truncate", palette.gpsCityText)}>
+                        {`${language === 'hi' ? location.city : (location.cityEn || location.city)}${location.state ? `, ${language === 'hi' ? location.state : (location.stateEn || location.state)}` : ''}`}
+                      </span>
+                    ) : locationLoading ? (
+                      <span className="inline-block w-24 h-3 rounded-full bg-current/15 animate-pulse" aria-label="Locating" />
+                    ) : (
+                      <span className={cn("text-[11.5px] sm:text-xs font-black uppercase tracking-wider truncate opacity-75", palette.gpsCityText)}>
+                        {language === 'hi' ? 'ऑफ़लाइन स्थान' : 'Offline Location'}
+                      </span>
+                    )}
                     <span className={cn(
-                      "w-1.5 h-1.5 rounded-full shrink-0",
-                      isLocationLive ? "bg-emerald-400" : "bg-amber-400"
-                    )} />
-                    <span>{isLocationLive ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'ऑफ़लाइन' : 'OFFLINE')}</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Row 2: Dedicated Full-Width DMS Coordinates with 1-Tap Copy (Guaranteed Zero Truncation) */}
-              {!isSimpleMode && (
-                <button
-                  onClick={copyCoordinates}
-                  className={cn(
-                    "w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border font-mono font-bold hover:opacity-85 transition-all text-left shadow-2xs",
-                    palette.isLight ? "bg-[#FAF3E8]/80 border-[#C9A67E]/50 text-[#3E2718]" : "bg-white/5 border-white/10 text-stone-200"
-                  )}
-                  title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0">
-                      GPS
-                    </span>
-                    <span className="text-[11.5px] sm:text-xs font-mono font-black tracking-tight whitespace-nowrap">
-                      {location
-                        ? `N ${toDMS(location.latitude)}   E ${toDMS(location.longitude)}`
-                        : locationLoading
-                          ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
-                          : locationError === 'ip'
-                            ? 'IP LOC'
-                            : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
+                      "text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border flex items-center gap-1 shrink-0 leading-none",
+                      isLocationLive
+                        ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                        : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-amber-500/15 text-amber-300 border-amber-500/30")
+                    )}>
+                      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLocationLive ? "bg-emerald-400" : "bg-amber-400")} />
+                      <span>{isLocationLive ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'ऑफ़लाइन' : 'OFFLINE')}</span>
                     </span>
                   </div>
-                  <Copy className="w-3.5 h-3.5 opacity-60 shrink-0 ml-2" />
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {weather ? (
+                      <span className={cn("text-[11.5px] font-mono font-black flex items-center gap-1", palette.isLight ? "text-stone-800" : "text-stone-200")}>
+                        <span>{weather.conditionIcon === 'sun' ? '☀️' : weather.conditionIcon === 'cloud-sun' ? '🌤️' : weather.conditionIcon === 'cloud' ? '☁️' : weather.conditionIcon === 'rain' ? '🌧️' : '⛈️'}</span>
+                        <span>{tempUnit === 'f' ? weather.tempF : weather.tempC}°{tempUnit === 'f' ? 'F' : 'C'}</span>
+                      </span>
+                    ) : locationLoading ? (
+                      <span className="inline-block w-10 h-3 rounded-full bg-current/15 animate-pulse" aria-label="Loading weather" />
+                    ) : null}
+                    {showTelemetryDetails ? (
+                      <ChevronUp className="w-4 h-4 opacity-70 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 opacity-70 shrink-0" />
+                    )}
+                  </div>
                 </button>
-              )}
+              </div>
 
-              {/* Row 3: GPS Accuracy on Left + COG & Speed readout on Right */}
-              <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
-                {/* Left: Accuracy Pill */}
-                {location?.accuracy != null ? (
-                  <span className={cn(
-                    "text-[10.5px] sm:text-[11px] font-mono font-black px-1.5 py-0.5 rounded-lg border shrink-0 leading-none shadow-xs",
-                    location.accuracy <= 25
-                      ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
-                      : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
-                  )}>
-                    ±{Math.round(location.accuracy)}m
-                  </span>
-                ) : <div />}
-
-                {/* Right: COG + Speed readout */}
-                <div className="flex items-center gap-1.5 shrink-0">
-
-
-                  {location?.gpsHeading != null && (
-                    <button
-                      onClick={() => {
-                        const cog = Math.round(((location.gpsHeading! % 360) + 360) % 360) % 360;
-                        setTargetHeading(cog);
-                        triggerHapticFeedback(ImpactStyle.Light);
-                        toast.success(
-                          language === 'hi'
-                            ? `जीपीएस कोर्स ${cog}° लक्ष्य के रूप में सेट किया गया`
-                            : `GPS Course (${cog}°) locked as target bearing`
-                        );
-                      }}
-                      title={language === 'hi' ? 'जीपीएस गति की दिशा (टैप कर लक्ष्य लॉक करें)' : 'GPS Course-Over-Ground (Tap to lock as target course)'}
-                      className={cn(
-                        "text-[12px] sm:text-[11px] font-black uppercase tracking-wider flex items-center gap-1 px-2 py-1 rounded-xl border shadow-sm active:scale-95 transition-all leading-none",
-                        palette.isLight
-                          ? "bg-sky-100 text-sky-950 border-sky-300 font-bold"
-                          : "bg-sky-950/60 text-sky-300 border-sky-500/40"
-                      )}
-                    >
-                      <Navigation className="w-3 h-3 shrink-0" />
-                      <span>COG {Math.round(((location.gpsHeading % 360) + 360) % 360) % 360}°</span>
-                    </button>
-                  )}
-
-                  {/* Speed readout — prominent for driving */}
+              {/* Expanded Telemetry Drawer: DMS Coordinates, Accuracy/COG/Speed, Solar Times & Weather */}
+              {showTelemetryDetails && (
+                <div className="w-full flex flex-col gap-2 pt-1 animate-in fade-in">
+                  {/* Dedicated Full-Width DMS Coordinates with 1-Tap Copy */}
                   <button
-                    onClick={() => { toggleLiveTracking(); triggerHapticFeedback(ImpactStyle.Light); }}
-                    title={liveTracking
-                      ? (language === 'hi' ? 'लाइव ट्रैकिंग चालू — बंद करने के लिए टैप करें' : 'Live tracking ON — tap to stop')
-                      : (language === 'hi' ? 'लाइव ट्रैकिंग बंद — चालू करने के लिए टैप करें' : 'Live tracking OFF — tap to start')}
+                    onClick={copyCoordinates}
                     className={cn(
-                      "px-2 sm:px-2.5 py-1 rounded-xl border text-xs sm:text-[12.5px] font-black flex items-center gap-1.5 shrink-0 active:scale-95 transition-all whitespace-nowrap leading-none",
-                      liveTracking
-                        ? (palette.isLight ? "bg-emerald-600 text-white border-emerald-700 shadow-md" : "bg-emerald-500 text-stone-950 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]")
-                        : (palette.isLight ? "bg-emerald-100 border-emerald-300 text-emerald-950 hover:bg-emerald-200" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20")
+                      "w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border font-mono font-bold hover:opacity-85 transition-all text-left shadow-2xs",
+                      palette.isLight ? "bg-[#FAF3E8]/80 border-[#C9A67E]/50 text-[#3E2718]" : "bg-white/5 border-white/10 text-stone-200"
+                    )}
+                    title={language === 'hi' ? 'निर्देशांक कॉपी करें' : 'Tap to copy coordinates'}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0">
+                        GPS
+                      </span>
+                      <span className="text-[11.5px] sm:text-xs font-mono font-black tracking-tight whitespace-nowrap">
+                        {location
+                          ? `N ${toDMS(location.latitude)}   E ${toDMS(location.longitude)}`
+                          : locationLoading
+                            ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…')
+                            : locationError === 'ip'
+                              ? 'IP LOC'
+                              : (language === 'hi' ? 'अनुपलब्ध' : 'N/A')}
+                      </span>
+                    </div>
+                    <Copy className="w-3.5 h-3.5 opacity-60 shrink-0 ml-2" />
+                  </button>
+
+                  {/* GPS Accuracy on Left + COG & Speed readout on Right */}
+                  <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
+                    {location?.accuracy != null ? (
+                      <span className={cn(
+                        "text-[10.5px] sm:text-[11px] font-mono font-black px-1.5 py-0.5 rounded-lg border shrink-0 leading-none shadow-xs",
+                        location.accuracy <= 25
+                          ? (palette.isLight ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-bold" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40")
+                          : (palette.isLight ? "bg-amber-100 text-amber-900 border-amber-300 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                      )}>
+                        ±{Math.round(location.accuracy)}m
+                      </span>
+                    ) : <div />}
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {location?.gpsHeading != null && (
+                        <button
+                          onClick={() => {
+                            const cog = Math.round(((location.gpsHeading! % 360) + 360) % 360) % 360;
+                            setTargetHeading(cog);
+                            triggerHapticFeedback(ImpactStyle.Light);
+                            toast.success(
+                              language === 'hi'
+                                ? `जीपीएस कोर्स ${cog}° लक्ष्य के रूप में सेट किया गया`
+                                : `GPS Course (${cog}°) locked as target bearing`
+                            );
+                          }}
+                          title={language === 'hi' ? 'जीपीएस गति की दिशा (टैप कर लक्ष्य लॉक करें)' : 'GPS Course-Over-Ground (Tap to lock as target course)'}
+                          className={cn(
+                            "text-[12px] sm:text-[11px] font-black uppercase tracking-wider flex items-center gap-1 px-2 py-1 rounded-xl border shadow-sm active:scale-95 transition-all leading-none",
+                            palette.isLight
+                              ? "bg-sky-100 text-sky-950 border-sky-300 font-bold"
+                              : "bg-sky-950/60 text-sky-300 border-sky-500/40"
+                          )}
+                        >
+                          <Navigation className="w-3 h-3 shrink-0" />
+                          <span>COG {Math.round(((location.gpsHeading % 360) + 360) % 360) % 360}°</span>
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => { toggleLiveTracking(); triggerHapticFeedback(ImpactStyle.Light); }}
+                        title={liveTracking
+                          ? (language === 'hi' ? 'लाइव ट्रैकिंग चालू — बंद करने के लिए टैप करें' : 'Live tracking ON — tap to stop')
+                          : (language === 'hi' ? 'लाइव ट्रैकिंग बंद — चालू करने के लिए टैप करें' : 'Live tracking OFF — tap to start')}
+                        className={cn(
+                          "px-2 sm:px-2.5 py-1 rounded-xl border text-xs sm:text-[12.5px] font-black flex items-center gap-1.5 shrink-0 active:scale-95 transition-all whitespace-nowrap leading-none",
+                          liveTracking
+                            ? (palette.isLight ? "bg-emerald-600 text-white border-emerald-700 shadow-md" : "bg-emerald-500 text-stone-950 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]")
+                            : (palette.isLight ? "bg-emerald-100 border-emerald-300 text-emerald-950 hover:bg-emerald-200" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20")
+                        )}
+                      >
+                        <Gauge className="w-3.5 h-3.5" />
+                        <span className="font-mono">
+                          {liveTracking
+                            ? (location?.speed != null ? Math.round(location.speed * (speedUnit === 'mph' ? 2.23694 : 3.6)) : 0)
+                            : '—'}{' '}
+                          <span className="text-[11px] font-bold uppercase tracking-wider">{speedUnit === 'mph' ? 'mph' : 'km/h'}</span>
+                        </span>
+                        <span className={cn(
+                          "text-[12px] font-black uppercase tracking-wider px-1 py-0.2 rounded border",
+                          liveTracking
+                            ? (palette.isLight ? "bg-white/30 text-white border-white/50" : "bg-stone-950/20 text-stone-950 border-stone-950/30")
+                            : (palette.isLight ? "bg-amber-100 text-amber-950 border-amber-400 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
+                        )}>
+                          {liveTracking ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'चालू' : 'TAP')}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Solar Cycle Times */}
+                  <div className={cn("w-full flex items-center justify-between text-[11px] sm:text-xs font-bold px-1 sm:px-2 pt-2 border-t font-mono gap-1.5", palette.pillBorder, palette.pillLabelText)}>
+                    <div className={cn("flex items-center gap-1 shrink-0 -ml-0.5", palette.isLight ? "text-amber-900 font-bold" : palette.headerBtnIcon)}>
+                      <Sunrise className="w-3.5 h-3.5 shrink-0" />
+                      <span className="whitespace-nowrap">{t.rise}: {formatTime(times.sunrise, '06:21 AM')}</span>
+                    </div>
+
+                    {sunCountdown && (
+                      <div className={cn("flex items-center gap-1 text-[11px] sm:text-[12px] font-black uppercase tracking-tight shrink-0", palette.isLight ? "text-stone-800" : palette.pillUnitText)}>
+                        <Clock className="w-3 h-3 shrink-0" />
+                        <span className="truncate max-w-[85px] sm:max-w-none">{sunCountdown.label}</span>
+                        <span className="font-mono whitespace-nowrap">{sunCountdown.ms > 0 ? `${Math.floor(sunCountdown.ms / 3600000)}h ${Math.round((sunCountdown.ms % 3600000) / 60000)}m` : '—'}</span>
+                      </div>
+                    )}
+
+                    <div className={cn("flex items-center gap-1 shrink-0 justify-end pr-0.5", palette.isLight ? "text-amber-900 font-bold" : palette.headerBtnIcon)}>
+                      <Sunset className="w-3.5 h-3.5 shrink-0" />
+                      <span className="whitespace-nowrap">{t.set}: {formatTime(times.sunset, '—')}</span>
+                    </div>
+                  </div>
+
+                  {/* Weather Telemetry Row */}
+                  <button
+                    onClick={() => { setShowWeatherModal(true); triggerHapticFeedback(); }}
+                    className={cn(
+                      "w-full flex items-center justify-between text-[11px] sm:text-xs font-bold pt-2 border-t rounded-lg transition-colors gap-2",
+                      palette.pillBorder, palette.pillText, palette.actionBtnHover
                     )}
                   >
-                    <Gauge className="w-3.5 h-3.5" />
-                    <span className="font-mono">
-                      {liveTracking
-                        ? (location?.speed != null ? Math.round(location.speed * (speedUnit === 'mph' ? 2.23694 : 3.6)) : 0)
-                        : '—'}{' '}
-                      <span className="text-[11px] font-bold uppercase tracking-wider">{speedUnit === 'mph' ? 'mph' : 'km/h'}</span>
-                    </span>
-                    <span className={cn(
-                      "text-[12px] font-black uppercase tracking-wider px-1 py-0.2 rounded border",
-                      liveTracking
-                        ? (palette.isLight ? "bg-white/30 text-white border-white/50" : "bg-stone-950/20 text-stone-950 border-stone-950/30")
-                        : (palette.isLight ? "bg-amber-100 text-amber-950 border-amber-400 font-bold" : "bg-amber-500/20 text-amber-300 border-amber-500/40")
-                    )}>
-                      {liveTracking ? (language === 'hi' ? 'लाइव' : 'LIVE') : (language === 'hi' ? 'चालू' : 'TAP')}
-                    </span>
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
+                      <span className="text-sm sm:text-base leading-none shrink-0">
+                        {weather ? (weather.conditionIcon === 'sun' ? '☀️' : weather.conditionIcon === 'cloud-sun' ? '🌤️' : weather.conditionIcon === 'cloud' ? '☁️' : weather.conditionIcon === 'rain' ? '🌧️' : '⛈️') : '—'}
+                      </span>
+                      <span className={cn("font-mono font-black text-xs sm:text-[13px] shrink-0", palette.isLight ? "text-stone-900" : "text-stone-100")}>
+                        {weather ? `${tempUnit === 'f' ? weather.tempF : weather.tempC}°${tempUnit === 'f' ? 'F' : 'C'}` : '—'}
+                      </span>
+                      <span className={cn("text-[12px] shrink-0", palette.isLight ? "text-stone-300 font-bold" : "opacity-40")}>•</span>
+                      <span className={cn("text-[11.5px] sm:text-xs font-bold truncate", palette.isLight ? "text-stone-800" : "text-stone-200")}>
+                        {weather ? weather.condition : (language === 'hi' ? 'मौसम उपलब्ध नहीं' : 'Weather Unavailable')}
+                      </span>
+                    </div>
+
+                    <div className={cn("flex items-center gap-2.5 sm:gap-3 font-mono text-[11px] sm:text-xs font-bold shrink-0 justify-end", palette.isLight ? "text-stone-800" : palette.pillLabelText)}>
+                      <span className="flex items-center gap-1 whitespace-nowrap">
+                        <Droplets className={cn("w-3.5 h-3.5 shrink-0", palette.isLight ? "text-sky-700" : palette.headerBtnIcon)} />
+                        <span>{weather ? `${weather.humidity}%` : '—'}</span>
+                        <span className={cn("text-[11px] font-sans font-semibold uppercase tracking-wider", palette.isLight ? "text-stone-500" : "text-stone-300")}>
+                          {language === 'hi' ? 'नमी' : 'HUM'}
+                        </span>
+                      </span>
+
+                      <span className="flex items-center gap-1 whitespace-nowrap">
+                        <Wind className={cn("w-3.5 h-3.5 shrink-0", palette.isLight ? "text-teal-700" : palette.headerBtnIcon)} />
+                        <span>{weather ? `${weather.windSpeedKmh} km/h` : '—'}</span>
+                      </span>
+
+                      <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 opacity-80", palette.isLight ? "text-stone-700" : "text-stone-300")} />
+                    </div>
                   </button>
                 </div>
-              </div>
-            </div>
-
-
-
-            {/* Solar Cycle Times: RISE (shifted left) | LIVE COUNTDOWN | SET (with right clearance) */}
-            <div className={cn("w-full flex items-center justify-between text-[11px] sm:text-xs font-bold px-1 sm:px-2 pt-2 border-t font-mono gap-1.5", palette.pillBorder, palette.pillLabelText)}>
-              {/* Uday (Sunrise) shifted slightly left */}
-              <div className={cn("flex items-center gap-1 shrink-0 -ml-0.5", palette.isLight ? "text-amber-900 font-bold" : palette.headerBtnIcon)}>
-                <Sunrise className="w-3.5 h-3.5 shrink-0" />
-                <span className="whitespace-nowrap">{t.rise}: {formatTime(times.sunrise, '06:21 AM')}</span>
-              </div>
-
-              {/* Countdown centered */}
-              {sunCountdown && (
-                <div className={cn("flex items-center gap-1 text-[11px] sm:text-[12px] font-black uppercase tracking-tight shrink-0", palette.isLight ? "text-stone-800" : palette.pillUnitText)}>
-                  <Clock className="w-3 h-3 shrink-0" />
-                  <span className="truncate max-w-[85px] sm:max-w-none">{sunCountdown.label}</span>
-                  <span className="font-mono whitespace-nowrap">{sunCountdown.ms > 0 ? `${Math.floor(sunCountdown.ms / 3600000)}h ${Math.round((sunCountdown.ms % 3600000) / 60000)}m` : '—'}</span>
-                </div>
               )}
-
-              {/* Ast (Sunset) positioned with safe right clearance */}
-              <div className={cn("flex items-center gap-1 shrink-0 justify-end pr-0.5", palette.isLight ? "text-amber-900 font-bold" : palette.headerBtnIcon)}>
-                <Sunset className="w-3.5 h-3.5 shrink-0" />
-                <span className="whitespace-nowrap">{t.set}: {formatTime(times.sunset, '—')}</span>
-              </div>
             </div>
-
-            {/* Weather Telemetry Row (Single Line: Temp, Condition, Humidity, Wind & Detail Chevron) */}
-            <button
-              onClick={() => { setShowWeatherModal(true); triggerHapticFeedback(); }}
-              className={cn(
-                "w-full flex items-center justify-between text-[11px] sm:text-xs font-bold pt-2.5 border-t rounded-lg transition-colors gap-2",
-                palette.pillBorder, palette.pillText, palette.actionBtnHover
-              )}
-            >
-              {/* Left: Weather Icon, Temperature & Full Condition */}
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
-                <span className="text-sm sm:text-base leading-none shrink-0">
-                  {weather ? (weather.conditionIcon === 'sun' ? '☀️' : weather.conditionIcon === 'cloud-sun' ? '🌤️' : weather.conditionIcon === 'cloud' ? '☁️' : weather.conditionIcon === 'rain' ? '🌧️' : '⛈️') : '—'}
-                </span>
-                <span className={cn("font-mono font-black text-xs sm:text-[13px] shrink-0", palette.isLight ? "text-stone-900" : "text-stone-100")}>
-                  {weather ? `${tempUnit === 'f' ? weather.tempF : weather.tempC}°${tempUnit === 'f' ? 'F' : 'C'}` : '—'}
-                </span>
-                <span className={cn("text-[12px] shrink-0", palette.isLight ? "text-stone-300 font-bold" : "opacity-40")}>•</span>
-                <span className={cn("text-[11.5px] sm:text-xs font-bold truncate", palette.isLight ? "text-stone-800" : "text-stone-200")}>
-                  {weather ? weather.condition : (language === 'hi' ? 'मौसम उपलब्ध नहीं' : 'Weather Unavailable')}
-                </span>
-              </div>
-
-              {/* Right: Humidity (💧 28% नमी), Wind (💨 16 km/h) & Chevron */}
-              <div className={cn("flex items-center gap-2.5 sm:gap-3 font-mono text-[11px] sm:text-xs font-bold shrink-0 justify-end", palette.isLight ? "text-stone-800" : palette.pillLabelText)}>
-                <span className="flex items-center gap-1 whitespace-nowrap">
-                  <Droplets className={cn("w-3.5 h-3.5 shrink-0", palette.isLight ? "text-sky-700" : palette.headerBtnIcon)} />
-                  <span>{weather ? `${weather.humidity}%` : '—'}</span>
-                  <span className={cn("text-[11px] font-sans font-semibold uppercase tracking-wider", palette.isLight ? "text-stone-500" : "text-stone-300")}>
-                    {language === 'hi' ? 'नमी' : 'HUM'}
-                  </span>
-                </span>
-
-                <span className="flex items-center gap-1 whitespace-nowrap">
-                  <Wind className={cn("w-3.5 h-3.5 shrink-0", palette.isLight ? "text-teal-700" : palette.headerBtnIcon)} />
-                  <span>{weather ? `${weather.windSpeedKmh} km/h` : '—'}</span>
-                </span>
-
-                <ChevronRight className={cn("w-3.5 h-3.5 shrink-0 opacity-80", palette.isLight ? "text-stone-700" : "text-stone-300")} />
-              </div>
-            </button>
 
           </div>
 
           {/* Daily Muhurat & Choghadiya Live Card */}
           <DailyMuhuratCard 
             language={language === 'hi' ? 'hi' : 'en'} 
-            theme={palette.isLight ? 'light' : 'dark'} 
+            theme={palette.isLight ? 'light' : 'dark'}
+            sunriseHour={times.sunrise ? times.sunrise.getHours() + times.sunrise.getMinutes() / 60 : undefined}
+            sunsetHour={times.sunset ? times.sunset.getHours() + times.sunset.getMinutes() / 60 : undefined}
             onHaptic={triggerHapticFeedback}
             className="w-full max-w-xl my-1.5"
           />
@@ -2844,24 +2987,17 @@ export const CompassView = () => {
             onPointerUp={handlePointerUp}
             weather={weather}
             location={location}
+            sunriseHour={times.sunrise ? times.sunrise.getHours() + times.sunrise.getMinutes() / 60 : undefined}
+            sunsetHour={times.sunset ? times.sunset.getHours() + times.sunset.getMinutes() / 60 : undefined}
             declination={effectiveDeclination}
             useTrueNorth={useTrueNorth}
             onRecenter={handleRecenter}
-            triggerHaptic={() => triggerHapticFeedback(ImpactStyle.Light)}
+            triggerHaptic={handleVastuHaptic}
             onCopyCoordinates={copyCoordinates}
             onToggleTorch={toggleFlashlight}
             isTorchOn={isFlashlightOn}
             isHeadingLocked={isHeadingLocked}
-            onToggleHeadingLock={() => {
-              const next = !isHeadingLocked;
-              setIsHeadingLocked(next);
-              triggerHapticFeedback(ImpactStyle.Medium);
-              toast.info(
-                next
-                  ? (language === 'hi' ? `रीडिंग लॉक: ${roundedHeading ?? 0}° पर स्थिर` : `Reading Held at ${roundedHeading ?? 0}°`)
-                  : (language === 'hi' ? 'लाइव सेंसर फिर से शुरू' : 'Live Compass Resumed')
-              );
-            }}
+            onToggleHeadingLock={handleToggleHeadingLock}
             activeSubTab={activeVastuSubTab}
             onSubTabChange={(t) => setActiveVastuSubTab(t)}
             openARScannerSignal={openARSignal}
@@ -2870,8 +3006,53 @@ export const CompassView = () => {
         </React.Suspense>
       )}
 
-      {/* Creator Branding Card: Shown for compass & level tabs */}
-      {mainTab !== 'vastu' && <CreatorBanner />}
+      {/* Creator Branding Card & Direct Feedback Button */}
+      {mainTab !== 'vastu' && (
+        <>
+          <CreatorBanner />
+          <div className="w-full max-w-xl flex justify-center mt-2 mb-1">
+            <button
+              onClick={() => {
+                triggerHapticFeedback(ImpactStyle.Light);
+                setReviewModalMode('feedback');
+                setShowReviewModal(true);
+              }}
+              className={cn(
+                "px-4 py-2 rounded-full border text-xs font-black flex items-center gap-2 shadow-sm active:scale-95 transition-all",
+                palette.isLight
+                  ? "bg-white/90 border-sky-300 text-sky-900 hover:bg-sky-50"
+                  : "bg-sky-500/15 border-sky-400/30 text-sky-300 hover:bg-sky-500/25"
+              )}
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>{language === 'hi' ? 'सुझाव / फीडबैक भेजें (WhatsApp / Email)' : 'Send Feedback (WhatsApp / Email)'}</span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* Sticky Mini-Heading Pill when scrolled down */}
+      {mainTab === 'compass' && isScrolledDown && (
+        <button
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            triggerHapticFeedback(ImpactStyle.Light);
+          }}
+          className={cn(
+            "fixed top-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full border backdrop-blur-md shadow-lg flex items-center gap-2 text-xs font-black transition-all active:scale-95 animate-in fade-in",
+            palette.isLight
+              ? "bg-white/95 border-amber-400 text-stone-900"
+              : "bg-stone-950/95 border-amber-500/50 text-amber-200"
+          )}
+          title={language === 'hi' ? 'शीर्ष पर लौटें' : 'Scroll to Dial'}
+        >
+          <span className="font-mono text-sm">{roundedHeading ?? 0}°</span>
+          <span>{vastuInfo.code}</span>
+          <span className="opacity-50">•</span>
+          <span className="truncate max-w-[110px]">{vastuInfo.name}</span>
+          <ChevronUp className="w-3.5 h-3.5 opacity-70" />
+        </button>
+      )}
 
       {/* Fixed Bottom Tab Bar: COMPASS | LEVEL | VASTU (Full-width native app navigation) */}
       <nav
@@ -3382,6 +3563,7 @@ export const CompassView = () => {
                   <button
                     onClick={() => {
                       triggerHapticFeedback();
+                      setReviewModalMode('rate');
                       setShowReviewModal(true);
                     }}
                     className={cn(
@@ -3392,6 +3574,32 @@ export const CompassView = () => {
                     )}
                   >
                     {language === 'hi' ? 'रेटिंग दें' : 'Rate 5★'}
+                  </button>
+                </div>
+
+                {/* App Feedback & Suggestions Button */}
+                <div className={cn(
+                  "flex items-center justify-between text-xs font-bold pt-2 border-t",
+                  theme === 'light' ? "border-stone-200/60" : "border-white/5"
+                )}>
+                  <span className="flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-sky-500" />
+                    <span>{language === 'hi' ? 'ऐप फीडबैक व सुझाव' : 'App Feedback'}</span>
+                  </span>
+                  <button
+                    onClick={() => {
+                      triggerHapticFeedback();
+                      setReviewModalMode('feedback');
+                      setShowReviewModal(true);
+                    }}
+                    className={cn(
+                      "px-3 py-1 rounded-xl text-[12px] font-black uppercase border transition-all",
+                      theme === 'light'
+                        ? "bg-sky-100 text-sky-900 border-sky-400 hover:bg-sky-200"
+                        : "bg-sky-500/20 text-sky-300 border-sky-500/40"
+                    )}
+                  >
+                    {language === 'hi' ? 'फीडबैक दें' : 'Feedback'}
                   </button>
                 </div>
 
@@ -3450,7 +3658,7 @@ export const CompassView = () => {
                   "flex items-center justify-between text-[11.5px] font-medium pt-3 mt-1 border-t text-stone-300 select-none",
                   theme === 'light' ? "border-stone-200/60 text-stone-500" : "border-white/5 text-stone-300"
                 )}>
-                  <span className="font-mono">v5.20.0 (Build 66)</span>
+                  <span className="font-mono">v5.24.0 (Build 70)</span>
                   <span className="text-[12px] uppercase font-bold tracking-wider opacity-80">{language === 'hi' ? 'ऑफलाइन प्रमाणित' : 'Offline Certified'}</span>
                 </div>
               </div>
@@ -3487,6 +3695,8 @@ export const CompassView = () => {
             heading={renderedHeading}
             pitch={pitch}
             roll={roll}
+            magneticFlux={magneticFlux}
+            compassAccuracy={compassAccuracy}
             magneticInterference={isMagneticInterference}
             onCalibrationComplete={() => {
               smoothedVectorRef.current = null;
@@ -3543,6 +3753,34 @@ export const CompassView = () => {
           language={language}
           theme={theme}
         />
+      )}
+
+      {/* First-Time "Pick Your Purpose" Onboarding Modal */}
+      {showOnboardingModal && (
+        <React.Suspense fallback={null}>
+          <OnboardingModal
+            isOpen={showOnboardingModal}
+            onClose={() => setShowOnboardingModal(false)}
+            language={language}
+            theme={theme}
+            onHaptic={triggerHapticFeedback}
+            onSelectPurpose={(purpose) => {
+              if (purpose === 'vastu') {
+                setVastuGridEnabled(true);
+                setIsSimpleMode(false);
+                try { localStorage.setItem('com.spiritual.compass.simple_mode', 'false'); } catch {}
+                setMainTab('compass');
+              } else if (purpose === 'travel') {
+                setVastuGridEnabled(false);
+                setIsSimpleMode(true);
+                try { localStorage.setItem('com.spiritual.compass.simple_mode', 'true'); } catch {}
+                setMainTab('compass');
+              } else if (purpose === 'level') {
+                setMainTab('level');
+              }
+            }}
+          />
+        </React.Suspense>
       )}
 
       {/* 13-in-1 Feature Explorer & Toolbox Modal */}
@@ -3607,6 +3845,7 @@ export const CompassView = () => {
             onClose={() => setShowReviewModal(false)}
             language={language === 'hi' ? 'hi' : 'en'}
             onHaptic={triggerHapticFeedback}
+            initialMode={reviewModalMode}
           />
         </React.Suspense>
       )}

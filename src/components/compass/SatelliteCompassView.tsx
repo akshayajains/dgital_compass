@@ -69,7 +69,7 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
       </div>
 
       <div className="w-full z-10 pt-3 px-3 flex flex-col items-center gap-3">
-        <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-black/80 border border-cyan-500/20 backdrop-blur-xl shadow-[0_0_30px_rgba(34,211,238,0.2)]">
+        <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-black/80 border border-cyan-500/20 shadow-[0_0_30px_rgba(34,211,238,0.2)]">
           {[
             { id: 'telescope', label: copy.telescope },
             { id: 'satellite', label: copy.satellite },
@@ -102,7 +102,7 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
         </div>
 
         <div className="w-full flex items-center justify-between px-3">
-          <div className="flex items-center gap-2 bg-black/55 px-4 py-2 rounded-full border border-cyan-500/20 backdrop-blur-xl shadow-[0_0_15px_rgba(34,211,238,0.15)]">
+          <div className="flex items-center gap-2 bg-black/55 px-4 py-2 rounded-full border border-cyan-500/20 shadow-[0_0_15px_rgba(34,211,238,0.15)]">
             <MapPin className="w-4 h-4 text-red-500 shrink-0 fill-red-500 animate-pulse" />
             <span className="text-[13px] font-bold text-white tracking-wide drop-shadow">{city}</span>
           </div>
@@ -142,7 +142,7 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
           { label: copy.level, value: levelQuality, icon: Gauge, tone: totalTilt < 1 ? 'text-emerald-300' : totalTilt < 3 ? 'text-amber-300' : 'text-rose-300', glow: totalTilt < 1 ? 'shadow-[0_0_15px_rgba(52,211,153,0.2)]' : 'shadow-[0_0_15px_rgba(251,191,36,0.15)]' },
           { label: copy.altitude, value: `${altitudeFeet || 0} ft`, icon: Mountain, tone: 'text-white', glow: 'shadow-[0_0_15px_rgba(255,255,255,0.1)]' }
         ].map((item) => (
-          <div key={item.label} className={cn("rounded-[1.5rem] border border-cyan-500/15 bg-black/55 px-3 py-3 backdrop-blur-xl", item.glow)}>
+          <div key={item.label} className={cn("rounded-[1.5rem] border border-cyan-500/15 bg-black/55 px-3 py-3", item.glow)}>
             <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-stone-400">
               <item.icon className="w-3.5 h-3.5" />
               <span>{item.label}</span>
@@ -159,7 +159,7 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
           <div className="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[18px] border-t-red-500 drop-shadow-[0_0_16px_rgba(239,68,68,0.9)]" />
           <div className="w-2.5 h-2.5 rounded-full bg-cyan-200 -mt-1 shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
         </div>
-        <div className="absolute inset-0 rounded-full border-[14px] sm:border-[16px] border-[#0F172A]/90 shadow-[0_0_50px_rgba(0,0,0,0.95),0_0_30px_rgba(34,211,238,0.2),inset_0_0_25px_rgba(34,211,238,0.1)] backdrop-blur-md bg-[conic-gradient(from_210deg,#0f172a,#164e63,#1e293b,#0f766e,#0f172a)]" />
+        <div className="absolute inset-0 rounded-full border-[14px] sm:border-[16px] border-[#0F172A]/90 shadow-[0_0_50px_rgba(0,0,0,0.95),0_0_30px_rgba(34,211,238,0.2),inset_0_0_25px_rgba(34,211,238,0.1)] bg-[conic-gradient(from_210deg,#0f172a,#164e63,#1e293b,#0f766e,#0f172a)]" />
         <div className="absolute inset-3.5 rounded-full border border-cyan-400/30 pointer-events-none" />
         <div className="absolute inset-6 rounded-full border border-teal-400/25 pointer-events-none" />
         <div className="absolute inset-10 rounded-full border border-cyan-500/15 pointer-events-none" />
@@ -236,15 +236,15 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 pb-1">
-          <div className="w-16 sm:w-18 py-2.5 px-1 rounded-2xl bg-black/75 border border-cyan-500/20 backdrop-blur-xl shadow-[0_0_15px_rgba(34,211,238,0.15)] flex flex-col items-center justify-center text-center">
+          <div className="w-16 sm:w-18 py-2.5 px-1 rounded-2xl bg-black/75 border border-cyan-500/20 shadow-[0_0_15px_rgba(34,211,238,0.15)] flex flex-col items-center justify-center text-center">
             <span className="text-[10px] uppercase font-bold text-red-400 leading-tight text-center">{copy.magnetic}</span>
             <span className="text-[13px] font-mono font-black text-white mt-1 leading-none">{magneticField} µT</span>
           </div>
-          <div className="w-16 sm:w-18 py-2.5 px-1 rounded-2xl bg-black/75 border border-amber-500/20 backdrop-blur-xl shadow-[0_0_15px_rgba(251,191,36,0.15)] flex flex-col items-center justify-center text-center">
+          <div className="w-16 sm:w-18 py-2.5 px-1 rounded-2xl bg-black/75 border border-amber-500/20 shadow-[0_0_15px_rgba(251,191,36,0.15)] flex flex-col items-center justify-center text-center">
             <span className="text-[10px] uppercase font-bold text-amber-400 leading-tight text-center">{copy.trueHeading}</span>
             <span className="text-[13px] font-mono font-black text-white mt-1 leading-none">{Math.round(displayHeading)}°</span>
           </div>
-          <div className="w-16 sm:w-18 py-2.5 px-1 rounded-2xl bg-black/75 border border-emerald-500/20 backdrop-blur-xl shadow-[0_0_15px_rgba(52,211,153,0.15)] flex flex-col items-center justify-center text-center">
+          <div className="w-16 sm:w-18 py-2.5 px-1 rounded-2xl bg-black/75 border border-emerald-500/20 shadow-[0_0_15px_rgba(52,211,153,0.15)] flex flex-col items-center justify-center text-center">
             <span className="text-[10px] uppercase font-bold text-emerald-400 leading-tight text-center">{copy.axis}</span>
             <span className="text-[12px] font-mono font-black text-white mt-1 leading-none">X {(-roll).toFixed(1)}°</span>
             <span className="text-[12px] font-mono font-black text-white mt-0.5 leading-none">Y {pitch.toFixed(1)}°</span>
@@ -253,7 +253,7 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
       </div>
 
       <div className="w-full z-10 px-4 pb-4 -mt-1">
-        <div className="rounded-[2rem] border border-cyan-500/20 bg-black/60 backdrop-blur-xl px-5 py-4 shadow-[0_0_30px_rgba(34,211,238,0.15)]">
+        <div className="rounded-[2rem] border border-cyan-500/20 bg-black/60 px-5 py-4 shadow-[0_0_30px_rgba(34,211,238,0.15)]">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.2em] text-cyan-300">
@@ -280,13 +280,13 @@ export const SatelliteCompassView: React.FC<SatelliteCompassViewProps> = ({
       {/* Orbital Vastu Suite bar moved below compass */}
       <div className="w-full z-10 px-3 pb-2">
         <div className="w-full flex items-center justify-between px-1 gap-2">
-          <div className="flex items-center gap-2 rounded-full bg-black/60 border border-cyan-500/20 px-4 py-2 backdrop-blur-xl shrink shadow-[0_0_12px_rgba(34,211,238,0.15)]">
+          <div className="flex items-center gap-2 rounded-full bg-black/60 border border-cyan-500/20 px-4 py-2 shrink shadow-[0_0_12px_rgba(34,211,238,0.15)]">
             <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.95)] animate-pulse" />
             <span className="text-[12px] font-black uppercase tracking-[0.15em] text-cyan-100 truncate">
               {language === 'hi' ? 'ऑर्बिटल वास्तु सूट' : 'Orbital Vastu Suite'}
             </span>
           </div>
-          <div className="rounded-full bg-black/60 border border-cyan-500/20 px-3 py-2 backdrop-blur-xl shrink-0 shadow-[0_0_12px_rgba(34,211,238,0.15)]">
+          <div className="rounded-full bg-black/60 border border-cyan-500/20 px-3 py-2 shrink-0 shadow-[0_0_12px_rgba(34,211,238,0.15)]">
             <span className="text-[13px] font-mono font-black uppercase tracking-[0.12em] text-cyan-300">{precisionScore}% {copy.sync}</span>
           </div>
         </div>
